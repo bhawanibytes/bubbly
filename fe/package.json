@@ -7,9 +7,10 @@
     "expose": "bash -c \"ip=$(ipconfig | grep -A 10 'Wireless LAN adapter' | grep 'IPv4' | awk -F: '{print $2}' | tr -d '[:space:]'); echo 'Open in browser: http://'$ip':3000'; HOST=0.0.0.0 npx next dev\"",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "lint:check": "next lint --max-warnings=0",
-    "lint:fix": "next lint --fix",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "lint:check": "eslint src --max-warnings=0",
+    "lint:fix": "eslint src --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -26,11 +27,11 @@
     "react-dom": "^19.2.3",
     "react-hook-form": "^7.68.0",
     "react-redux": "^9.2.0",
+    "shared-types": "workspace:*",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.3",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^25.0.1",
     "@types/react": "^19.2.7",
