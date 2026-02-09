@@ -2,12 +2,17 @@
   "name": "bubbly",
   "private": true,
   "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "22 || 24 || 26"
+  },
   "scripts": {
     "dev": "pnpm --parallel --filter bubbly-frontend --filter ws dev",
     "dev:fe": "pnpm --filter bubbly-frontend dev",
     "dev:ws": "pnpm --filter ws dev",
     "build": "pnpm --recursive build",
     "typecheck": "pnpm --recursive typecheck",
-    "lint": "pnpm --filter bubbly-frontend lint"
+    "lint": "pnpm --filter bubbly-frontend lint",
+    "db:push": "pnpm --filter ws dbpush",
+    "db:seed": "pnpm --filter ws seed"
   }
 }
