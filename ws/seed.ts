@@ -1,10 +1,13 @@
 import { db } from "@db/db" // adjust path to your db instance
 import { users } from "@schema/users"
+import { contacts } from "@schema/contacts"
 import { chats } from "@schema/chats"
 import { chatMembers } from "@schema/chatMembers"
 import { messages } from "@schema/messages"
 import { messageStatus } from "@schema/messageStatus"
 import { eq } from "drizzle-orm"
+import bcrypt from "bcryptjs"
+import { env } from "@configs/env.config"
 
 // Helper function to generate random timestamps
 const randomDate = (start: Date, end: Date) => {
@@ -28,8 +31,8 @@ const generateUsers = () => {
 
   return names.map((name, idx) => ({
     name,
-    phoneNumber: `+1555${String(idx).padStart(7, "0")}`,
-    pin: `${1000 + idx}`,
+    phoneNumber: `+91900000000${idx}`, // the login form only accepts +91
+    pin: bcrypt.hashSync("1234", env.SLAT_ROUNDS),
     profilePicture: `https://i.pravatar.cc/150?img=${idx + 1}`,
     lastSeen: randomDate(new Date(2024, 0, 1), new Date()),
     isVerified: idx % 3 !== 0, // Some unverified users
@@ -56,15 +59,21 @@ const sampleMessages = [
 ]
 
 async function seed() {
+  if (env.NODE_ENV === "production") {
+    throw new Error("The seed deletes all data, it can not run in production")
+  }
   console.log("🌱 Starting database seed...")
 
   try {
     // Clear existing data (in reverse order of dependencies)
     console.log("Clearing existing data...")
+    // chats point to their last message, so let go of it first
+    await db.update(chats).set({ lastMessageId: null })
     await db.delete(messageStatus)
     await db.delete(messages)
     await db.delete(chatMembers)
     await db.delete(chats)
+    await db.delete(contacts)
     await db.delete(users)
 
     // 1. Create Users
@@ -119,7 +128,7 @@ async function seed() {
 
     // 4. Create Chat Members
     console.log("Creating chat members...")
-    const chatMemberRecords = []
+    const chatMemberRecords: (typeof chatMembers.$inferInsert)[] = []
 
     // Add members to direct chats
     insertedDirectChats.forEach((chat, idx) => {
@@ -129,13 +138,11 @@ async function seed() {
           chatId: chat.id,
           userId: insertedUsers[baseIdx].id,
           role: "member",
-          joinedAt: chat.createdAt,
         },
         {
           chatId: chat.id,
           userId: insertedUsers[baseIdx + 1].id,
           role: "member",
-          joinedAt: chat.createdAt,
         }
       )
     })
@@ -150,7 +157,6 @@ async function seed() {
           chatId: chat.id,
           userId: insertedUsers[startIdx + i].id,
           role: i === 0 ? "admin" : "member",
-          joinedAt: randomDate(chat.createdAt!, new Date()),
         })
       }
     })
@@ -217,7 +223,7 @@ async function seed() {
 
     // 7. Create Message Status records
     console.log("Creating message status records...")
-    const messageStatusRecords = []
+    const messageStatusRecords: (typeof messageStatus.$inferInsert)[] = []
 
     for (const msg of insertedMessages) {
       // Get all members of the chat except the sender
@@ -226,7 +232,7 @@ async function seed() {
       )
 
       for (const member of chatMembs) {
-        const statuses = ["not-delivered", "delivered", "read"] as const
+        const statuses = ["not_delivered", "delivered", "read"] as const
         const randomStatus = statuses[Math.floor(Math.random() * statuses.length)]
         
         let deliveredAt = null
