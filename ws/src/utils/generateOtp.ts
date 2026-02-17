@@ -1,4 +1,6 @@
+import { randomInt } from "crypto"
+
+// Math.random() can be predicted
 export default function generateOtp() {
-  const otp = "" + Math.floor(100000 + Math.random() * 900000)
-  return otp
+    return String(randomInt(100000, 1000000))
 }

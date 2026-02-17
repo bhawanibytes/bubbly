@@ -11,7 +11,7 @@ export async function onTokenRefresh({
     refresh_token: string
     userId: string
 }) {
-    if (userId || access_token || refresh_token) {
+    if (!userId || !access_token || !refresh_token) {
         throw new Error("All param need for saving refreshed token")
     }
     try {

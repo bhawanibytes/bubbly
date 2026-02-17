@@ -25,7 +25,6 @@ export async function userExists(
     // sender id from JWT for caching and rate limiting purpose
     const senderId = res.user.id
     const { userNumber } = body
-    logger.info(`Body received in users controller`, body)
 
     //ensure minimum required parameters, senderId, userNumber received correctly
     if (!senderId || !userNumber) {

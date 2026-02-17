@@ -151,7 +151,6 @@ export async function sendDM(
     const senderId = res.user.id
     // logger.info(`user from middleware in sendDm controller`, res.user)
     const { chatId, content, messageType, replyTo } = body
-    logger.info(`Body received in controller`, body)
 
     //ensure minimum required parameters, senderId, chatId, messageContent received correctly
     if (!senderId || !chatId || !content) {
@@ -173,10 +172,6 @@ export async function sendDM(
                     eq(chatMembers.userId, senderId),
                 ),
             )
-        logger.info(
-            `Sender's membership from sendDm controller: ${senderMembership}`,
-            senderMembership,
-        )
         if (!senderMembership) {
             return {
                 success: false,

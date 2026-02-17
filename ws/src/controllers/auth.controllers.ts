@@ -29,7 +29,6 @@ export async function signup(
     body: SignupBody,
 ): Promise<Response> {
     const { fullname, number, pin } = body as SignupBody
-    logger.info("fullname", fullname, "number", number, "pin", pin)
     // return if any details are not provided
     if (!fullname || !number || !pin) {
         return {
@@ -67,8 +66,7 @@ export async function signup(
         //send otp
         // const otpServiceRes = await sendOtp(otp, number);
         // save otp in cache
-        const otpSave = await cache.set(`signup:${number}`, otp)
-        logger.info(otpSave)
+        await cache.set(`signup:${number}`, otp)
         // in end return the response once user is created
         return {
             success: true,
@@ -107,7 +105,6 @@ export async function verifySignup(
     }
     try {
         const cachedOtp = await cache.get(`signup:${number}`)
-        logger.info("cachedOtp:", cachedOtp)
         // return if otp isn't in cache
         if (!cachedOtp) {
             return {
@@ -199,7 +196,6 @@ export async function login(
             .select()
             .from(users)
             .where(eq(users.phoneNumber, number))
-        console.log("first:", user)
 
         //return if user don't exists or is not verified
         if (!user?.isVerified) {
@@ -305,8 +301,7 @@ export async function forgetPin(
         // send otp to the number
         const otpServiceRes = await sendOtp(otp, number)
         // save otp to cache
-        const saveOtp = await cache.set(`forgetPin:${number}`, otp)
-        logger.info(saveOtp)
+        await cache.set(`forgetPin:${number}`, otp)
         // in end return the response once otp is sent
         return {
             success: true,

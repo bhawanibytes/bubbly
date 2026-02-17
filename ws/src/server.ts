@@ -55,7 +55,12 @@ app.any("/", (res, req) => {
     const query = req.getQuery()
     const params = new URLSearchParams(query)
 
-    const redirectUrl = params.get("from") || env.FRONTEND_URL
+    // only link back to our own frontend, "from" can be written by anyone
+    const from = params.get("from") ?? ""
+    const redirectUrl =
+        URL.canParse(from) && new URL(from).origin === env.FRONTEND_URL
+            ? new URL(from).href
+            : env.FRONTEND_URL
 
     res.writeHeader("Content-Type", "text/html")
     res.end(`<body style="background:#0d1117;color:#c9d1d9;font-family:monospace;padding:20px">

@@ -27,7 +27,6 @@ export async function createDmChat(
     body: CreateDmChatBody,
 ): Promise<Response> {
     const senderId = res.user.id
-    logger.info(`user from middleware`, res.user)
     // Todo: message type should be manually checked
     const { receiverNumber, messageContent, messageType, replyTo } = body
     //ensure both from and receiverNumber received correctly
@@ -49,7 +48,6 @@ export async function createDmChat(
                     eq(users.isVerified, true),
                 ),
             )
-        logger.info(`receiver:`, receiver)
 
         // return if receiver not available on platform
         if (!receiver) {
@@ -95,7 +93,6 @@ export async function createDmChat(
             return { status: true, commonId: commanChat[0].chatId }
         })
 
-        logger.info(`Result from commonChatExits is:`, commonChatExits)
         if (commonChatExits.status) {
             // send messge on that chat id
             const sendMessageTx = await db.transaction(async (tx) => {
@@ -210,7 +207,6 @@ export async function createDmChat(
             })
             return chatRecords
         })
-        logger.info(`chatTransaction:`, chatTransaction)
         if (chatTransaction) {
             return {
                 success: true,

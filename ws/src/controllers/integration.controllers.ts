@@ -14,7 +14,6 @@ import { contacts } from "@db/schema/contacts"
 
 // Authorize for Google Contacts
 export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
-    logger.info("came in googleAuth")
     logger.debug("user :", res.user)
     const GOOGLE_SCOPE = [
         "openid",
@@ -24,9 +23,7 @@ export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
     ].join(" ")
 
     const state = randomBytes(16).toString("hex")
-    logger.info({ state })
     const userId = res.user.id
-    logger.info({ userId })
 
     try {
         await cache.set(`GoogleState:${state}justnow`, userId, {
@@ -46,7 +43,6 @@ export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
         state,
         prompt: "consent", // ensures refresh token on repeat grants
     })
-    logger.info(`params: ${params.toString()}\n`)
 
     return {
         status: "302 Found",

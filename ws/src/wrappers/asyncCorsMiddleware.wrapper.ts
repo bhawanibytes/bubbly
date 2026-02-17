@@ -18,7 +18,6 @@ export default function asyncCorsMiddlewareWrapper<T = any>(
     })
     ;(async () => {
       try {
-        console.log("wrapper")
         const response = await handler(res, req)
         if (aborted || !response) return
         // write all header and json response in batch
