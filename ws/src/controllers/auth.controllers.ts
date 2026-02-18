@@ -10,6 +10,12 @@ import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
 import { env } from "@configs/env.config"
 import {
+    SignupSchema,
+    VerifySignupSchema,
+    LoginSchema,
+    ForgetPinSchema,
+    VerifyForgetPinSchema,
+    SetPinSchema,
     SignupBody,
     VerifySignupBody,
     LoginBody,
@@ -28,15 +34,17 @@ export async function signup(
     req: UWSReq,
     body: SignupBody,
 ): Promise<Response> {
-    const { fullname, number, pin } = body as SignupBody
-    // return if any details are not provided
-    if (!fullname || !number || !pin) {
+    const validated = SignupSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "All fields required",
+            message: "Validation failed",
+            error: validated.error.format(),
         }
     }
+    const { fullname, number, pin } = validated.data
+
     try {
         // check if user already exists and verified then returns
         const [userExists] = await db
@@ -94,15 +102,17 @@ export async function verifySignup(
     req: UWSReq,
     body: VerifySignupBody,
 ): Promise<Response> {
-    const { number, otp } = body
-    // return if all details are not provided
-    if (!number || !otp) {
+    const validated = VerifySignupSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "All fields required",
+            message: "Validation failed",
+            error: validated.error.format(),
         }
     }
+    const { number, otp } = validated.data
+
     try {
         const cachedOtp = await cache.get(`signup:${number}`)
         // return if otp isn't in cache
@@ -180,16 +190,17 @@ export async function login(
     req: UWSReq,
     body: LoginBody,
 ): Promise<Response> {
-    const { number, pin } = body
-
-    // return if all details are not provided
-    if (!number || !pin) {
+    const validated = LoginSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "All fields required",
+            message: "Validation failed",
+            error: validated.error.format(),
         }
     }
+    const { number, pin } = validated.data
+
     try {
         // retrieve details from db
         const [user] = await db
@@ -272,15 +283,16 @@ export async function forgetPin(
     body: ForgetPinBody,
 ): Promise<Response> {
     try {
-        const { number } = body
-        // return if number are not provided
-        if (!number) {
+        const validated = ForgetPinSchema.safeParse(body)
+        if (!validated.success) {
             return {
                 success: false,
                 status: "400 Bad Request",
-                message: "All fields required",
+                message: "Validation failed",
+                error: validated.error.format(),
             }
         }
+        const { number } = validated.data
 
         // retrieve details from db
         const [userExists] = await db
@@ -327,15 +339,17 @@ export async function verifyForgetPin(
     req: UWSReq,
     body: VerifyForgetPinBody,
 ): Promise<Response> {
-    const { number, userOtp } = body
-    // return if all arg not provided
-    if (!number || !userOtp) {
+    const validated = VerifyForgetPinSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "All fields required",
+            message: "Validation failed",
+            error: validated.error.format(),
         }
     }
+    const { number, userOtp } = validated.data
+
     try {
         // return if otp didn't match and cache is not available
         const cachedOtp = await cache.get(`forgetPin:${number}`)
@@ -370,14 +384,17 @@ export async function setPin(
     req: UWSReq,
     body: SetPinBody,
 ): Promise<Response> {
-    const { number, userPin } = body
-    if (!number || !userPin) {
+    const validated = SetPinSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "All fields required",
+            message: "Validation failed",
+            error: validated.error.format(),
         }
     }
+    const { number, userPin } = validated.data
+
     try {
         const cacheToken = await cache.get(`setPinToken:${number}`)
         if (cacheToken !== "verified") {
