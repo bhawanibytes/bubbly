@@ -1,10 +1,10 @@
 import { db } from "@db/db"
 import bcrypt from "bcryptjs"
-import jwt from "jsonwebtoken"
 import { eq } from "drizzle-orm"
 import { users } from "@schema/users"
 import cache from "@configs/cache.config"
 import generateOtp from "@utils/generateOtp"
+import { clearAuthCookies, createAuthCookies } from "@utils/authCookies"
 import sendOtp from "@configs/message.config"
 import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
@@ -25,7 +25,9 @@ import {
 } from "@shared/types/body/auth.type"
 import logger from "@/configs/logger.config"
 
-//  logout (invalidate tokens, clear sessions)
+// one-time codes stop working after 10 minutes
+const CODE_EXPIRY = { expiration: { type: "EX", value: 600 } } as const
+
 //  refreshToken (issue new JWTs securely)
 
 // signups and send otp for verify signup
@@ -58,30 +60,34 @@ export async function signup(
                 message: "User already exists",
             }
         }
-        // save user if user is not saved in db
-        if (!userExists) {
-            // hash pin and save user to db
-            const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
-            const insertedUser = await db.insert(users).values({
+        // the newest sign-up wins until the number is confirmed, so a PIN that
+        // someone else entered for this number earlier never stays
+        const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
+        await db
+            .insert(users)
+            .values({
                 name: fullname,
                 phoneNumber: number,
                 pin: hashedPin,
                 isVerified: false,
             })
-        }
+            .onConflictDoUpdate({
+                target: users.phoneNumber,
+                set: { name: fullname, pin: hashedPin },
+                setWhere: eq(users.isVerified, false),
+            })
         // generate otp
         const otp = generateOtp()
-        //send otp
-        // const otpServiceRes = await sendOtp(otp, number);
         // save otp in cache
-        await cache.set(`signup:${number}`, otp)
+        await cache.set(`signup:${number}`, otp, CODE_EXPIRY)
+        // send otp by SMS (only printed in development)
+        await sendOtp(otp, number)
         // in end return the response once user is created
         return {
             success: true,
             status: "201 Created",
             message: "You signed up.",
             data: {
-                // otpServiceRes,
                 fullname,
                 number,
             },
@@ -131,6 +137,7 @@ export async function verifySignup(
                 message: "Wrong otp",
             }
         }
+        await cache.del(`signup:${number}`)
         // save user as isVerified true
         const [user] = await db
             .update(users)
@@ -138,37 +145,13 @@ export async function verifySignup(
             .where(eq(users.phoneNumber, number))
             .returning()
 
-        const accessToken = jwt.sign(
-            {
-                id: user.id,
-                number: user.phoneNumber,
-            },
-            env.JWT_SECRET,
-            {
-                expiresIn: "1D",
-            },
-        )
-        const refreshToken = jwt.sign(
-            {
-                id: user.id,
-                number: user.phoneNumber,
-            },
-            env.JWT_SECRET,
-            {
-                expiresIn: "7D",
-            },
-        )
-
         // return success
         return {
             success: true,
             status: "202 Accepted",
             message: "Otp matched.",
             headers: {
-                "Set-Cookie": [
-                    `accessToken=${accessToken}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${3600 * 24 * 7}`,
-                    `refreshToken=${refreshToken}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${3600 * 24 * 7}`,
-                ],
+                "Set-Cookie": createAuthCookies(user.id),
             },
             data: {
                 number: user.phoneNumber,
@@ -233,33 +216,12 @@ export async function login(
                 },
             }
         } else {
-            const accessToken = jwt.sign(
-                {
-                    id: user.id,
-                },
-                env.JWT_SECRET,
-                {
-                    expiresIn: "1D",
-                },
-            )
-            const refreshToken = jwt.sign(
-                {
-                    id: user.id,
-                },
-                env.JWT_SECRET,
-                {
-                    expiresIn: "7D",
-                },
-            )
             return {
                 success: true,
                 status: "200 OK",
                 message: "Logged in successfully",
                 headers: {
-                    "Set-Cookie": [
-                        `accessToken=${accessToken}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${3600 * 24 * 7}`,
-                        `refreshToken=${refreshToken}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${3600 * 24 * 7}`,
-                    ],
+                    "Set-Cookie": createAuthCookies(user.id),
                 },
                 data: {
                     number: user.phoneNumber,
@@ -311,17 +273,14 @@ export async function forgetPin(
         // genearate 6 digit otp
         const otp = generateOtp()
         // send otp to the number
-        const otpServiceRes = await sendOtp(otp, number)
+        await sendOtp(otp, number)
         // save otp to cache
-        await cache.set(`forgetPin:${number}`, otp)
+        await cache.set(`forgetPin:${number}`, otp, CODE_EXPIRY)
         // in end return the response once otp is sent
         return {
             success: true,
             status: "202 Accepted",
             message: "Otp is sent to your number.",
-            data: {
-                otpServiceRes,
-            },
         }
     } catch (error) {
         logger.error(error)
@@ -361,7 +320,8 @@ export async function verifyForgetPin(
             }
         }
         // create a setPin token in cache
-        await cache.set(`setPinToken:${number}`, "verified")
+        await cache.set(`setPinToken:${number}`, "verified", CODE_EXPIRY)
+        await cache.del(`forgetPin:${number}`)
         // in end return the response once token is cached
         return {
             success: true,
@@ -428,5 +388,15 @@ export async function setPin(
             status: "500 Internal Server Error",
             message: "Something Went Wrong",
         }
+    }
+}
+
+// removes the login cookies from the browser
+export async function logout(): Promise<Response> {
+    return {
+        success: true,
+        status: "200 OK",
+        message: "Logged out",
+        headers: { "Set-Cookie": clearAuthCookies() },
     }
 }
