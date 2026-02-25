@@ -5,6 +5,7 @@ import { users } from "@schema/users"
 import cache from "@configs/cache.config"
 import generateOtp from "@utils/generateOtp"
 import { clearAuthCookies, createAuthCookies } from "@utils/authCookies"
+import { limitCode, limitPin, limitSms, pinWasRight } from "@utils/rateLimit"
 import sendOtp from "@configs/message.config"
 import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
@@ -60,6 +61,8 @@ export async function signup(
                 message: "User already exists",
             }
         }
+        const refused = await limitSms("signup", number)
+        if (refused) return refused
         // the newest sign-up wins until the number is confirmed, so a PIN that
         // someone else entered for this number earlier never stays
         const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
@@ -120,6 +123,8 @@ export async function verifySignup(
     const { number, otp } = validated.data
 
     try {
+        const refused = await limitCode("signup", number)
+        if (refused) return refused
         const cachedOtp = await cache.get(`signup:${number}`)
         // return if otp isn't in cache
         if (!cachedOtp) {
@@ -185,6 +190,8 @@ export async function login(
     const { number, pin } = validated.data
 
     try {
+        const refused = await limitPin(number)
+        if (refused) return refused
         // retrieve details from db
         const [user] = await db
             .select()
@@ -216,6 +223,7 @@ export async function login(
                 },
             }
         } else {
+            await pinWasRight(number)
             return {
                 success: true,
                 status: "200 OK",
@@ -270,6 +278,8 @@ export async function forgetPin(
                 message: "Invalid credentials",
             }
         }
+        const refused = await limitSms("forgetPin", number)
+        if (refused) return refused
         // genearate 6 digit otp
         const otp = generateOtp()
         // send otp to the number
@@ -310,6 +320,8 @@ export async function verifyForgetPin(
     const { number, userOtp } = validated.data
 
     try {
+        const refused = await limitCode("forgetPin", number)
+        if (refused) return refused
         // return if otp didn't match and cache is not available
         const cachedOtp = await cache.get(`forgetPin:${number}`)
         if (cachedOtp !== userOtp) {
@@ -372,6 +384,8 @@ export async function setPin(
             .update(users)
             .set({ pin: hashedPin })
             .where(eq(users.phoneNumber, number))
+        // wrong tries with the old PIN don't count any more
+        await pinWasRight(number)
         // return after pin is updated
         return {
             success: true,

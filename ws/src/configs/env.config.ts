@@ -18,6 +18,8 @@ const envSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().nonempty(),
   TWILIO_VIRTUAL_NUMBER: z.string().nonempty(),
 
+  SMS_PER_DAY: z.coerce.number<number>().default(50), // for all users together
+
   GOOGLE_CLIENT_ID: z.string().nonempty(),
   GOOGLE_REDIRECT_URI: z.url(),
   GOOGLE_CLIENT_SECRET: z.string().nonempty(),
