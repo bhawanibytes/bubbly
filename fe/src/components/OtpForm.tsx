@@ -14,14 +14,14 @@ import { useRouter } from "next/navigation";
 export const OtpForm = () => {
     const router = useRouter();
     const dispatch = useDispatch();
-    const number = useSelector((state: RootState) => state.auth.number);
+    const { number, token } = useSelector((state: RootState) => state.auth);
     const [verifyUser, { isLoading }] = useVerifyUserMutation();
     const { register, handleSubmit } = useForm<VerifySignupBody>();
     const onSubmit: SubmitHandler<VerifySignupBody> = async (data, e) => {
         e?.preventDefault();
         dispatch(verifyFormData(data));
         try {
-            toast.promise(verifyUser({ number, otp: data.otp }).unwrap(), {
+            toast.promise(verifyUser({ number, otp: data.otp, token }).unwrap(), {
                 loading: "Verifing...",
                 success: (result) => {
                     if (result.success) {

@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto"
 import { db } from "@db/db"
 import bcrypt from "bcryptjs"
 import { eq } from "drizzle-orm"
@@ -28,6 +29,14 @@ import logger from "@/configs/logger.config"
 
 // one-time codes stop working after 10 minutes
 const CODE_EXPIRY = { expiration: { type: "EX", value: 600 } } as const
+
+// a sign-up that waits for its code
+interface PendingSignup {
+    fullname: string
+    hashedPin: string
+    otp: string
+    token: string
+}
 
 //  refreshToken (issue new JWTs securely)
 
@@ -63,29 +72,20 @@ export async function signup(
         }
         const refused = await limitSms("signup", number)
         if (refused) return refused
-        // the newest sign-up wins until the number is confirmed, so a PIN that
-        // someone else entered for this number earlier never stays
-        const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
-        await db
-            .insert(users)
-            .values({
-                name: fullname,
-                phoneNumber: number,
-                pin: hashedPin,
-                isVerified: false,
-            })
-            .onConflictDoUpdate({
-                target: users.phoneNumber,
-                set: { name: fullname, pin: hashedPin },
-                setWhere: eq(users.isVerified, false),
-            })
-        // generate otp
+        // the account is only saved once the number is confirmed, so until then
+        // the sign-up waits in the cache together with its code
         const otp = generateOtp()
-        // save otp in cache
-        await cache.set(`signup:${number}`, otp, CODE_EXPIRY)
+        const token = randomBytes(32).toString("hex")
+        const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
+        const pending: PendingSignup = { fullname, hashedPin, otp, token }
+        await cache.set(
+            `signup:${number}`,
+            JSON.stringify(pending),
+            CODE_EXPIRY,
+        )
         // send otp by SMS (only printed in development)
         await sendOtp(otp, number)
-        // in end return the response once user is created
+        // only this browser gets the token, and it is needed to confirm
         return {
             success: true,
             status: "201 Created",
@@ -93,6 +93,7 @@ export async function signup(
             data: {
                 fullname,
                 number,
+                token,
             },
         }
     } catch (error) {
@@ -120,22 +121,23 @@ export async function verifySignup(
             error: validated.error.format(),
         }
     }
-    const { number, otp } = validated.data
+    const { number, otp, token } = validated.data
 
     try {
-        const refused = await limitCode("signup", number)
-        if (refused) return refused
-        const cachedOtp = await cache.get(`signup:${number}`)
-        // return if otp isn't in cache
-        if (!cachedOtp) {
+        const cached = await cache.get(`signup:${number}`)
+        const pending: PendingSignup | null = cached && JSON.parse(cached)
+        // return if the code expired, or someone signed up with this number later
+        if (pending?.token !== token) {
             return {
                 success: false,
                 status: "404 Not Found",
                 message: "Otp is expired.",
             }
         }
+        const refused = await limitCode("signup", number)
+        if (refused) return refused
         // return if otp don't match
-        if (cachedOtp !== otp) {
+        if (pending.otp !== otp) {
             return {
                 success: false,
                 status: "401 Unauthorized",
@@ -143,12 +145,28 @@ export async function verifySignup(
             }
         }
         await cache.del(`signup:${number}`)
-        // save user as isVerified true
+        // the number is confirmed, so save the account
+        const account = {
+            name: pending.fullname,
+            pin: pending.hashedPin,
+            isVerified: true,
+        }
         const [user] = await db
-            .update(users)
-            .set({ isVerified: true })
-            .where(eq(users.phoneNumber, number))
+            .insert(users)
+            .values({ phoneNumber: number, ...account })
+            .onConflictDoUpdate({
+                target: users.phoneNumber,
+                set: account,
+                setWhere: eq(users.isVerified, false),
+            })
             .returning()
+        if (!user) {
+            return {
+                success: false,
+                status: "409 Conflict",
+                message: "User already exists",
+            }
+        }
 
         // return success
         return {
@@ -331,14 +349,16 @@ export async function verifyForgetPin(
                 message: "Wrong Otp",
             }
         }
-        // create a setPin token in cache
-        await cache.set(`setPinToken:${number}`, "verified", CODE_EXPIRY)
+        // only the browser that entered the code gets the token to set a PIN
+        const token = randomBytes(32).toString("hex")
+        await cache.set(`setPinToken:${number}`, token, CODE_EXPIRY)
         await cache.del(`forgetPin:${number}`)
         // in end return the response once token is cached
         return {
             success: true,
             status: "202 Accepted",
             message: "Otp matched.",
+            data: { token },
         }
     } catch (error) {
         logger.error(error)
@@ -365,11 +385,11 @@ export async function setPin(
             error: validated.error.format(),
         }
     }
-    const { number, userPin } = validated.data
+    const { number, userPin, token } = validated.data
 
     try {
         const cacheToken = await cache.get(`setPinToken:${number}`)
-        if (cacheToken !== "verified") {
+        if (cacheToken !== token) {
             return {
                 success: false,
                 status: "401 Unauthorized",
@@ -380,19 +400,20 @@ export async function setPin(
         await cache.del(`setPinToken:${number}`)
         // update pin after hashing it
         const hashedPin = await bcrypt.hash(userPin, env.SLAT_ROUNDS)
-        const [updatedUser] = await db
+        const [user] = await db
             .update(users)
             .set({ pin: hashedPin })
             .where(eq(users.phoneNumber, number))
+            .returning({ id: users.id })
         // wrong tries with the old PIN don't count any more
         await pinWasRight(number)
-        // return after pin is updated
+        // the code proved who it is, so a new PIN also logs in
         return {
             success: true,
             status: "202 Accepted",
             message: "Pin is reset",
-            data: {
-                updatedUser,
+            headers: {
+                "Set-Cookie": createAuthCookies(user.id),
             },
         }
     } catch (error) {

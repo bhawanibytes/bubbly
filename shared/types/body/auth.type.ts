@@ -3,6 +3,8 @@ import { z } from "zod";
 // with the country code, so one person can't have two spellings of a number
 const phoneNumber = z.string().regex(/^\+[1-9]\d{6,14}$/, "Invalid phone number");
 const pin = z.string().regex(/^\d{4}$/, "PIN must be 4 digits");
+// proves that two steps come from the same browser
+const token = z.string().length(64, "Token must be 64 characters");
 const code = z.string().regex(/^\d{6}$/, "Code must be 6 digits");
 
 export const SignupSchema = z.object({
@@ -13,7 +15,11 @@ export const SignupSchema = z.object({
 
 export type SignupBody = z.infer<typeof SignupSchema>;
 
-export const VerifySignupSchema = z.object({ number: phoneNumber, otp: code });
+export const VerifySignupSchema = z.object({
+  number: phoneNumber,
+  otp: code,
+  token,
+});
 
 export type VerifySignupBody = z.infer<typeof VerifySignupSchema>;
 
@@ -35,6 +41,7 @@ export type VerifyForgetPinBody = z.infer<typeof VerifyForgetPinSchema>;
 export const SetPinSchema = z.object({
   number: phoneNumber,
   userPin: pin,
+  token,
 });
 
 export type SetPinBody = z.infer<typeof SetPinSchema>;

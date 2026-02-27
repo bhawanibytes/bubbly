@@ -25,12 +25,13 @@ const SignupForm = () => {
     const onSubmit: SubmitHandler<SignupBody> = async (data, e) => {
         e?.preventDefault();
         data.number = "+91" + data.number;
-        dispatch(signupFormData(data));
         try {
             toast.promise(registerUser(data).unwrap(), {
                 loading: "Signing up...",
                 success: (result) => {
                     if (result.success) {
+                        const { token } = result.data;
+                        dispatch(signupFormData({ ...data, token }));
                         dispatch(otpStatus({ otpStatus: true }));
                         return {
                             message: `OTP is sent to ${result.data.number}`,

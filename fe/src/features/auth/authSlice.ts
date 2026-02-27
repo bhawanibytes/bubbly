@@ -5,6 +5,7 @@ interface InitialState {
   pin: number | null;
   otpStatus: boolean;
   otp: number | null;
+  token: string;
   // userId: string;
 }
 const initialState: InitialState = {
@@ -13,16 +14,18 @@ const initialState: InitialState = {
   pin: null,
   otpStatus: false,
   otp: null,
+  token: "",
 };
 export const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
     signupFormData: (state, action) => {
-      const { fullname, number, pin } = action.payload;
+      const { fullname, number, pin, token } = action.payload;
       state.fullname = fullname;
       state.number = number;
       state.pin = pin;
+      state.token = token;
     },
     verifyFormData: (state, action) => {
       state.otp = action.payload.otp;
