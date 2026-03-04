@@ -82,5 +82,6 @@ export interface SendDmResponse {
     content: string;
     messageType: "text" | "image" | "video" | "voice" | "doc";
     replyTo: string | null;
+    senderOfThisMessage: { phoneNumber: string };
   };
 }

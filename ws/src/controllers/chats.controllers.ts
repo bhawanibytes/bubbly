@@ -2,13 +2,13 @@ import { db } from "@db/db"
 import { chats } from "@schema/chats"
 import { users } from "@schema/users"
 import logger from "@configs/logger.config"
-import { and, eq, inArray, ne } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 import { UWSReq, UWSRes } from "@/types/type.uws"
 import { chatMembers } from "@schema/chatMembers"
 import Response from "@shared/types/response.type"
 import { CreateDmChatBody, leaveGroupBody } from "@shared/types/body/chat.type"
-import { messages } from "@db/schema/messages"
-// import { messages } from "@schema/messages"
+import { saveMessage } from "@utils/saveMessage"
+import { getChatForUser } from "@utils/getChatForUser"
 
 // createChat (1-to-1 or group)
 
@@ -30,7 +30,7 @@ export async function createDmChat(
     // Todo: message type should be manually checked
     const { receiverNumber, messageContent, messageType, replyTo } = body
     //ensure both from and receiverNumber received correctly
-    if (!senderId || !receiverNumber) {
+    if (!senderId || !receiverNumber || !messageContent) {
         return {
             success: false,
             status: "400 Bad Request",
@@ -48,7 +48,6 @@ export async function createDmChat(
                     eq(users.isVerified, true),
                 ),
             )
-
         // return if receiver not available on platform
         if (!receiver) {
             return {
@@ -58,10 +57,24 @@ export async function createDmChat(
             }
         }
 
-        // check if sender and receiverNumber has some dm chat in common if yes return common chat also
-        const commonChatExits = await db.transaction(async (tx) => {
-            // all chats non-group of sender
-            const senderAllMembership = await tx
+        if (receiver.id === senderId) {
+            return {
+                success: false,
+                status: "400 Bad Request",
+                message: "You can not start a chat with yourself",
+            }
+        }
+
+        // find the DM they already have, or create one, and save the message in it
+        const { chatId, isNew } = await db.transaction(async (tx) => {
+            // first messages sent at the same moment would each create a chat,
+            // so requests for the same two people wait for each other
+            const pair = [senderId, receiver.id].sort().join()
+            await tx.execute(
+                sql`select pg_advisory_xact_lock(hashtextextended(${pair}, 0))`,
+            )
+
+            const dmsOfSender = tx
                 .select({ chatId: chatMembers.chatId })
                 .from(chatMembers)
                 .innerJoin(chats, eq(chatMembers.chatId, chats.id))
@@ -71,151 +84,49 @@ export async function createDmChat(
                         eq(chats.isGroup, false),
                     ),
                 )
-            // return status false if no chat available for sender
-            if (!senderAllMembership.length)
-                return { status: false, commonId: "" }
-
-            const membershipList = senderAllMembership.map((c) => c.chatId)
-
-            // check if receiver has membership entry for the non-group chat of sender
-            const commanChat = await tx
+            const [existing] = await tx
                 .select({ chatId: chatMembers.chatId })
                 .from(chatMembers)
                 .where(
                     and(
-                        inArray(chatMembers.chatId, membershipList),
+                        inArray(chatMembers.chatId, dmsOfSender),
                         eq(chatMembers.userId, receiver.id),
                     ),
                 )
-            // return status false if there is no dm chat b/w sender and receiver
-            if (commanChat.length === 0) return { status: false, commonId: "" }
-            // return status true and chat id if dm available already
-            return { status: true, commonId: commanChat[0].chatId }
-        })
 
-        if (commonChatExits.status) {
-            // send messge on that chat id
-            const sendMessageTx = await db.transaction(async (tx) => {
-                await tx.insert(messages).values({
-                    chatId: commonChatExits.commonId,
-                    senderId: senderId,
-                    content: messageContent,
-                    messageType,
-                    replyTo,
-                })
-
-                // fetch all details of the chat
-                const [chatRecords] = await tx.query.chats.findMany({
-                    where: eq(chats.id, commonChatExits.commonId),
-                    with: {
-                        allMessagesOfThisChat: {
-                            with: {
-                                senderOfThisMessage: {
-                                    columns: {
-                                        phoneNumber: true,
-                                    },
-                                },
-                            },
-                            orderBy: (messages, { asc }) => [
-                                asc(messages.createdAt),
-                            ],
-                        },
-                        membersOfThisChat: {
-                            where: ne(chatMembers.userId, senderId),
-                            with: {
-                                userToWhichThisMembershipBelongTo: {
-                                    columns: {
-                                        phoneNumber: true,
-                                    },
-                                },
-                            },
-                        },
-                    },
-                    orderBy: (chats, { desc }) => [
-                        desc(chats.lastMessageTimestamp),
-                    ],
-                })
-                return chatRecords
-            })
-            return {
-                success: false,
-                status: "202 Accepted",
-                message: "Message sent on your already created DM",
-                data: sendMessageTx,
+            let chatId = existing?.chatId
+            if (!chatId) {
+                const [chatCreated] = await tx
+                    .insert(chats)
+                    .values({ isGroup: false, createdBy: senderId })
+                    .returning()
+                chatId = chatCreated.id
+                await tx.insert(chatMembers).values([
+                    { chatId, userId: senderId },
+                    { chatId, userId: receiver.id },
+                ])
             }
-        }
-
-        // create chat alongwith inserting chat member and message in that chat using sql transaction and retrive all details of chat
-        const chatTransaction = await db.transaction(async (tx) => {
-            // create chat
-            const [chatCreated] = await tx
-                .insert(chats)
-                .values({
-                    isGroup: false,
-                    createdBy: senderId,
-                })
-                .returning()
-            // insert membership of both sender and receiver
-            await tx.insert(chatMembers).values([
-                {
-                    chatId: chatCreated.id,
-                    userId: senderId,
-                },
-                {
-                    chatId: chatCreated.id,
-                    userId: receiver.id,
-                },
-            ])
-            // insert message in chat
-            await tx.insert(messages).values({
-                chatId: chatCreated.id,
-                senderId: senderId,
+            await saveMessage(tx, {
+                chatId,
+                senderId,
                 content: messageContent,
                 messageType,
                 replyTo,
             })
-            // fetch all details of the chat
-            const [chatRecords] = await tx.query.chats.findMany({
-                where: eq(chats.id, chatCreated.id),
-                with: {
-                    allMessagesOfThisChat: {
-                        with: {
-                            senderOfThisMessage: {
-                                columns: {
-                                    phoneNumber: true,
-                                },
-                            },
-                        },
-                        orderBy: (messages, { asc }) => [
-                            asc(messages.createdAt),
-                        ],
-                    },
-                    membersOfThisChat: {
-                        where: ne(chatMembers.userId, senderId),
-                        with: {
-                            userToWhichThisMembershipBelongTo: {
-                                columns: {
-                                    phoneNumber: true,
-                                },
-                            },
-                        },
-                    },
-                },
-                orderBy: (chats, { desc }) => [
-                    desc(chats.lastMessageTimestamp),
-                ],
-            })
-            return chatRecords
+            return { chatId, isNew: !existing }
         })
-        if (chatTransaction) {
-            return {
-                success: true,
-                status: "201 Created",
-                message: "Chat created.",
-                data: chatTransaction,
-            }
+
+        const senderChat = await getChatForUser(chatId, senderId)
+        if (!senderChat) throw new Error("Unexpected code path")
+
+        return {
+            success: true,
+            status: "201 Created",
+            message: isNew
+                ? "Chat created."
+                : "Message sent on your already created DM",
+            data: senderChat,
         }
-        throw new Error("Unexpected code path")
     } catch (error) {
         logger.error(`handler crashed with the error:`, error)
         return {

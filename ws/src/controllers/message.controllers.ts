@@ -4,14 +4,14 @@ import {
     fetchMessagesBody,
     SendMessageBody,
 } from "@shared/types/body/message.type"
-import { and, eq, inArray, ne } from "drizzle-orm"
+import { eq, inArray, ne, sql } from "drizzle-orm"
 import Response from "@shared/types/response.type"
 import { chats } from "@db/schema/chats"
 import { users } from "@db/schema/users"
 import { chatMembers } from "@db/schema/chatMembers"
 import logger from "@configs/logger.config"
-import { messages } from "@db/schema/messages"
 import { contacts } from "@db/schema/contacts"
+import { saveMessage } from "@utils/saveMessage"
 
 // sendMessage (text, emoji, media, replies)
 
@@ -60,8 +60,9 @@ export async function fetchAllChatsAndMessages(
                         },
                     },
                 },
-                orderBy: (chats, { desc }) => [
-                    desc(chats.lastMessageTimestamp),
+                // older chats have no lastMessageTimestamp, keep them at the end
+                orderBy: (chats) => [
+                    sql`${chats.lastMessageTimestamp} desc nulls last`,
                 ],
             })
 
@@ -149,7 +150,6 @@ export async function sendDM(
     body: SendMessageBody,
 ): Promise<Response> {
     const senderId = res.user.id
-    // logger.info(`user from middleware in sendDm controller`, res.user)
     const { chatId, content, messageType, replyTo } = body
 
     //ensure minimum required parameters, senderId, chatId, messageContent received correctly
@@ -163,38 +163,42 @@ export async function sendDM(
 
     try {
         // is this sender part of this chat? if yes, send message if not return
-        const [senderMembership] = await db
-            .select()
-            .from(chatMembers)
-            .where(
-                and(
-                    eq(chatMembers.chatId, chatId),
-                    eq(chatMembers.userId, senderId),
-                ),
-            )
-        if (!senderMembership) {
+        const members = await db.query.chatMembers.findMany({
+            where: eq(chatMembers.chatId, chatId),
+            columns: { userId: true },
+            with: {
+                userToWhichThisMembershipBelongTo: {
+                    columns: { phoneNumber: true },
+                },
+            },
+        })
+        const sender = members.find((member) => member.userId === senderId)
+        if (!sender) {
             return {
                 success: false,
                 status: "400 Bad Request",
                 message: "Dont do this, you will be caught.",
             }
         }
-        const [isMessageSaved] = await db
-            .insert(messages)
-            .values({
-                chatId: chatId,
-                senderId: senderId,
-                content,
-                messageType: messageType,
-                replyTo,
-            })
-            .returning()
+
+        const message = {
+            ...(await db.transaction((tx) =>
+                saveMessage(tx, {
+                    chatId,
+                    senderId,
+                    content,
+                    messageType,
+                    replyTo,
+                }),
+            )),
+            senderOfThisMessage: sender.userToWhichThisMembershipBelongTo,
+        }
 
         return {
             success: true,
             status: "201 Created",
             message: "Message saved",
-            data: isMessageSaved,
+            data: message,
         }
     } catch (error) {
         logger.error(`handler crashed with the error:`, error)
