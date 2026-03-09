@@ -10,10 +10,11 @@ export function clearAuthCookies() {
 // cookies that sign a user in
 export function createAuthCookies(userId: string) {
     const attributes = `Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${3600 * 24 * 7}`
-    const sign = (expiresIn: "1D" | "7D") =>
-        jwt.sign({ id: userId }, env.JWT_SECRET, { expiresIn })
+    // the audience says what a token is for, so one can't be used as another
+    const sign = (audience: "access" | "refresh", expiresIn: "1D" | "7D") =>
+        jwt.sign({ id: userId }, env.JWT_SECRET, { audience, expiresIn })
     return [
-        `accessToken=${sign("1D")}; ${attributes}`,
-        `refreshToken=${sign("7D")}; ${attributes}`,
+        `accessToken=${sign("access", "1D")}; ${attributes}`,
+        `refreshToken=${sign("refresh", "7D")}; ${attributes}`,
     ]
 }

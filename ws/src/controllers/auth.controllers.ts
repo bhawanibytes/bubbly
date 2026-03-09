@@ -7,6 +7,7 @@ import cache from "@configs/cache.config"
 import generateOtp from "@utils/generateOtp"
 import { clearAuthCookies, createAuthCookies } from "@utils/authCookies"
 import { limitCode, limitPin, limitSms, pinWasRight } from "@utils/rateLimit"
+import { createSocketTicket } from "@utils/socketTicket"
 import sendOtp from "@configs/message.config"
 import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
@@ -433,5 +434,15 @@ export async function logout(): Promise<Response> {
         status: "200 OK",
         message: "Logged out",
         headers: { "Set-Cookie": clearAuthCookies() },
+    }
+}
+
+// lets a signed-in browser open the socket, see socketTicket.ts
+export async function socketTicket(res: UWSRes): Promise<Response> {
+    return {
+        success: true,
+        status: "200 OK",
+        message: "Ticket created",
+        data: { ticket: createSocketTicket(res.user.id) },
     }
 }

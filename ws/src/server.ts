@@ -8,6 +8,7 @@ import registerUserRoutes from "@routes/user.route"
 import registerContactRoutes from "@routes/contact.route"
 import registerSettingRoutes from "@routes/setting.route"
 import registerMessageRoutes from "./routes/message.route"
+import { registerSocket } from "@controllers/socket.controllers"
 import registerIntegrationRoutes from "@routes/integration.routes"
 
 const port = env.SERVER_PORT
@@ -22,34 +23,8 @@ app.options("/*", (res, req) => {
     res.writeStatus("204 No Content").end()
 })
 
-// ws configs
-app.ws("/*", {
-    // options
-    compression: 0,
-    maxPayloadLength: 16 * 1024 * 1024,
-    idleTimeout: 10,
-    // handlers
-    open: (ws) => {
-        // client subcribed to this topic "broadcast"
-        ws.subscribe("broadcast")
-        // console.log(JSON.stringify( ws) + ` is conneccted`)
-        // console.dir(ws)
-        // console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(ws)));
-        // console.log(ws.getRemoteAddressAsText())
-        ws.send(
-            " You are connected to serrver with this socket:" +
-                JSON.stringify(ws),
-        )
-    },
-    message: (ws, message, isBinary) => {
-        // broadcast the message to specific topic
-        ws.publish("broadcast", message, isBinary)
-    },
-    drain: (ws) => {},
-    close: (ws, code, message) => {
-        // logic on unsubcribe
-    },
-})
+// live updates
+registerSocket(app)
 
 app.any("/", (res, req) => {
     const query = req.getQuery()

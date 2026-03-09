@@ -18,5 +18,6 @@ export interface SendMessageBody {
   content: MessageTableSelect["content"];
   messageType: MessageTableSelect["messageType"];
   replyTo: MessageTableSelect["replyTo"];
+  id?: string; // temporary id, sent back so the sender can match the saved message
 }
 

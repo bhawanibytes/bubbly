@@ -15,7 +15,9 @@ export default function authMiddleware<T = any>(
             const cookies = cookieParser(req)
             if (!cookies.accessToken) throw new Error("Access token missing")
 
-            const verifiedData = jwt.verify(cookies.accessToken, env.JWT_SECRET)
+            const verifiedData = jwt.verify(cookies.accessToken, env.JWT_SECRET, {
+                audience: "access",
+            })
             res.user = verifiedData
             // calling the next handler that is passed
             next(res, req)

@@ -12,6 +12,7 @@ import { chatMembers } from "@db/schema/chatMembers"
 import logger from "@configs/logger.config"
 import { contacts } from "@db/schema/contacts"
 import { saveMessage } from "@utils/saveMessage"
+import { sendToUsers } from "@controllers/socket.controllers"
 
 // sendMessage (text, emoji, media, replies)
 
@@ -150,7 +151,7 @@ export async function sendDM(
     body: SendMessageBody,
 ): Promise<Response> {
     const senderId = res.user.id
-    const { chatId, content, messageType, replyTo } = body
+    const { chatId, content, messageType, replyTo, id: tempId } = body
 
     //ensure minimum required parameters, senderId, chatId, messageContent received correctly
     if (!senderId || !chatId || !content) {
@@ -193,6 +194,12 @@ export async function sendDM(
             )),
             senderOfThisMessage: sender.userToWhichThisMembershipBelongTo,
         }
+
+        // show it on every member's open tabs, including the sender's other tabs
+        sendToUsers(
+            members.map((member) => member.userId),
+            { type: "message:new", message, tempId },
+        )
 
         return {
             success: true,

@@ -9,6 +9,7 @@ import Response from "@shared/types/response.type"
 import { CreateDmChatBody, leaveGroupBody } from "@shared/types/body/chat.type"
 import { saveMessage } from "@utils/saveMessage"
 import { getChatForUser } from "@utils/getChatForUser"
+import { sendToUsers } from "@controllers/socket.controllers"
 
 // createChat (1-to-1 or group)
 
@@ -116,8 +117,16 @@ export async function createDmChat(
             return { chatId, isNew: !existing }
         })
 
-        const senderChat = await getChatForUser(chatId, senderId)
-        if (!senderChat) throw new Error("Unexpected code path")
+        // each side sees the other person as the member of the chat
+        const [senderChat, receiverChat] = await Promise.all([
+            getChatForUser(chatId, senderId),
+            getChatForUser(chatId, receiver.id),
+        ])
+        if (!senderChat || !receiverChat) {
+            throw new Error("Unexpected code path")
+        }
+        sendToUsers([senderId], { type: "chat:new", chat: senderChat })
+        sendToUsers([receiver.id], { type: "chat:new", chat: receiverChat })
 
         return {
             success: true,
