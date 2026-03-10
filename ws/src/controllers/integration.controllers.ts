@@ -4,44 +4,45 @@ import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
 import { env } from "@configs/env.config"
 import logger from "@configs/logger.config"
-import { getGoogleTokens } from "@utils/getGoogleTokens"
+import { getGoogleEmail, getGoogleTokens } from "@utils/getGoogleTokens"
 import { db } from "@db/db"
 import { users } from "@db/schema/users"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, inArray, ne } from "drizzle-orm"
 import cache from "@configs/cache.config"
 import { listConnection } from "@utils/fetchContacts"
 import { contacts } from "@db/schema/contacts"
+import { createAuthCookies } from "@utils/authCookies"
 
-// Authorize for Google Contacts
-export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
-    logger.debug("user :", res.user)
-    const GOOGLE_SCOPE = [
-        "openid",
-        "email",
-        "profile",
-        "https://www.googleapis.com/auth/contacts.readonly",
-    ].join(" ")
+// stored instead of a user id when the user is signing in, not importing contacts
+const LOGIN = "login"
 
+const CONTACTS_SCOPE = "https://www.googleapis.com/auth/contacts.readonly"
+
+const stateKey = (state: string) => `GoogleState:${state}justnow`
+
+const redirect = (path: string, headers = {}): Response => ({
+    status: "302 Found",
+    success: true,
+    message: "Redirected successfully",
+    headers: { ...headers, Location: `${env.FRONTEND_URL}${path}` },
+})
+
+// send the user to Google, and remember for 5 minutes why
+async function redirectToGoogle(
+    purpose: string,
+    googleParams: Record<string, string>,
+): Promise<Response> {
     const state = randomBytes(16).toString("hex")
-    const userId = res.user.id
-
-    try {
-        await cache.set(`GoogleState:${state}justnow`, userId, {
-            expiration: { type: "EX", value: 300 },
-        })
-    } catch (error) {
-        logger.error("error (Key didn't set to cache): ", JSON.stringify(error))
-    }
+    await cache.set(stateKey(state), purpose, {
+        expiration: { type: "EX", value: 300 },
+    })
 
     const params = new URLSearchParams({
         client_id: env.GOOGLE_CLIENT_ID,
         redirect_uri: env.GOOGLE_REDIRECT_URI,
         response_type: "code",
-        scope: GOOGLE_SCOPE,
-        access_type: "offline", // ensures refresh_token
-        include_granted_scopes: "true",
         state,
-        prompt: "consent", // ensures refresh token on repeat grants
+        ...googleParams,
     })
 
     return {
@@ -52,6 +53,127 @@ export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
             "Set-Cookie": `google_oauth_state=${state}; HttpOnly; Path=/; Secure; SameSite=Lax`,
             Location: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
         },
+    }
+}
+
+// Authorize for Google Contacts
+export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
+    return redirectToGoogle(res.user.id, {
+        scope: `openid email profile ${CONTACTS_SCOPE}`,
+        access_type: "offline", // ensures refresh_token
+        include_granted_scopes: "true",
+        prompt: "consent", // ensures refresh token on repeat grants
+    })
+}
+
+// Sign in with a Google account that was linked by importing contacts
+export async function googleLogin(res: UWSRes, req: UWSReq): Promise<Response> {
+    return redirectToGoogle(LOGIN, {
+        scope: "openid email",
+        prompt: "select_account",
+    })
+}
+
+async function signInWithGoogle(code: string): Promise<Response> {
+    try {
+        const tokens = await getGoogleTokens({ code })
+        const googleEmail = await getGoogleEmail(tokens.id_token)
+        const [user] = googleEmail
+            ? await db
+                  .select({ id: users.id })
+                  .from(users)
+                  .where(
+                      and(
+                          eq(users.googleEmail, googleEmail),
+                          eq(users.isVerified, true),
+                      ),
+                  )
+            : []
+        // a Bubbly account needs a phone number, so Google alone can't create one
+        if (!user) return redirect("/login?google=not-linked")
+
+        return redirect("/dashboard", {
+            "Set-Cookie": createAuthCookies(user.id),
+        })
+    } catch (error) {
+        logger.error(`Google sign-in failed: ${error}`)
+        return redirect("/login?google=failed")
+    }
+}
+
+// The dashboard shows what happened, see SettingMainContent.tsx
+async function importContacts(userId: string, code: string): Promise<Response> {
+    try {
+        const tokens = await getGoogleTokens({ code })
+        // Google's page has a box for contacts, which people can leave empty
+        if (!tokens.scope?.split(" ").includes(CONTACTS_SCOPE)) {
+            return redirect("/dashboard?google=not-allowed")
+        }
+        const googleEmail = await getGoogleEmail(tokens.id_token)
+        // before the transaction, so a failure here keeps the old contacts
+        const contactRecord = await listConnection({
+            access_token: tokens.access_token!,
+            refresh_token: tokens.refresh_token!,
+            userId,
+        })
+
+        await db.transaction(async (tx) => {
+            // a Google account signs in to one Bubbly account, the last one linked
+            if (googleEmail) {
+                await tx
+                    .update(users)
+                    .set({ googleEmail: null })
+                    .where(
+                        and(
+                            eq(users.googleEmail, googleEmail),
+                            ne(users.id, userId),
+                        ),
+                    )
+            }
+            const [user] = await tx
+                .update(users)
+                .set({
+                    googleEmail,
+                    googleAccessToken: tokens.access_token,
+                    googleAccessExpiry: tokens.expiry_date,
+                    googleRefreshToken: tokens.refresh_token,
+                })
+                .where(eq(users.id, userId))
+                .returning({ phoneNumber: users.phoneNumber })
+
+            // many people save their own number
+            delete contactRecord[user.phoneNumber]
+            const numbers = Object.keys(contactRecord)
+
+            // check which contacts are verified users of Bubbly
+            const members = await tx
+                .select({ phoneNumber: users.phoneNumber })
+                .from(users)
+                .where(
+                    and(
+                        inArray(users.phoneNumber, numbers),
+                        eq(users.isVerified, true),
+                    ),
+                )
+            const memberNumbers = new Set(members.map((m) => m.phoneNumber))
+
+            await tx.delete(contacts).where(eq(contacts.userId, userId))
+            // Postgres allows 65,535 values in one query
+            for (let i = 0; i < numbers.length; i += 5000) {
+                await tx.insert(contacts).values(
+                    numbers.slice(i, i + 5000).map((number) => ({
+                        userId,
+                        contactName: contactRecord[number],
+                        contactNumber: number,
+                        availableOnPlatform: memberNumbers.has(number),
+                    })),
+                )
+            }
+        })
+        return redirect("/dashboard?google=imported")
+    } catch (error) {
+        logger.error(`Google contact import failed: ${error}`)
+        return redirect("/dashboard?google=failed")
     }
 }
 
@@ -67,18 +189,13 @@ export async function googleCallback(
     // 1. Validate state
     const cookie = req.getHeader("cookie") || ""
     //
-    const userId = await cache.get(`GoogleState:${state}justnow`)
+    const userId = state ? await cache.get(stateKey(state)) : null
 
-    if (!code || !state || !userId) {
+    if (!state || !userId) {
         return {
             status: "400 Bad Request",
             message: "Param is missing",
             success: false,
-            data: {
-                code,
-                state,
-                userId,
-            },
         }
     }
 
@@ -92,80 +209,13 @@ export async function googleCallback(
         }
     }
 
-    try {
-        // 2. Exchange code for tokens
-        const payload = await getGoogleTokens({ code: code })
-        // will write implementation to save payload to db
-        await db.transaction(async (tx) => {
-            // update user with google tokens
-            const [user] = await tx
-                .update(users)
-                .set({
-                    googleAccessToken: payload.access_token,
-                    googleAccessExpiry: payload.expiry_date,
-                    googleRefreshToken: payload.refresh_token,
-                })
-                .where(eq(users.id, userId))
-                .returning({ id: users.id })
+    // each state works once
+    await cache.del(stateKey(state))
 
-            // fetch contactsRecords
-            const contactRecord = await listConnection({
-                access_token: payload.access_token!,
-                refresh_token: payload.refresh_token!,
-                userId,
-            })
+    // there is no code when the user pressed cancel on Google's page
+    if (!code) return redirect(userId === LOGIN ? "/login" : "/dashboard")
 
-            // make an array of phone numbers
-            const phoneNumberArray = Object.keys(contactRecord || {})
+    if (userId === LOGIN) return signInWithGoogle(code)
 
-            // check which contacts are registered and verified users on platform
-            const existingUsers = await tx
-                .select({ phoneNumber: users.phoneNumber })
-                .from(users)
-                .where(
-                    and(
-                        inArray(users.phoneNumber, phoneNumberArray),
-                        eq(users.isVerified, true),
-                    ),
-                )
-
-            // make a set of phone numbers for quick lookup
-            const userPhoneSet = new Set(
-                existingUsers.map((u) => u.phoneNumber),
-            )
-            // prepare values to be inserted
-            const values = Object.entries(contactRecord || {}).map(
-                ([phoneNumber, name]) => ({
-                    userId: user.id,
-                    contactName: name,
-                    contactNumber: phoneNumber,
-                    availableOnPlatform: userPhoneSet.has(phoneNumber),
-                }),
-            )
-            // delete existing contacts before inserting new ones
-            await tx.delete(contacts).where(eq(contacts.userId, user.id))
-            // bulk insert contacts
-            if (values.length) {
-                await tx.insert(contacts).values(values)
-            }
-        })
-    } catch (error) {
-        logger.info({ error })
-
-        return {
-            status: "500 Internal Server Error",
-            message: "Something Went Wrong",
-            success: false,
-        }
-    }
-
-    return {
-        status: "302 Found",
-        message: "successfully saved tokens",
-        success: true,
-        headers: {
-            // todo: /settings/integrations?google=success
-            Location: `${env.FRONTEND_URL}/dashboard`,
-        },
-    }
+    return importContacts(userId, code)
 }

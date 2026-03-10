@@ -31,6 +31,17 @@ export const getGoogleTokens = async ({ code }: { code: string }) => {
     return payload
 }
 
+// the verified email of the Google account an id token belongs to
+export const getGoogleEmail = async (idToken?: string | null) => {
+    if (!idToken) return null
+    const ticket = await client.verifyIdToken({
+        idToken,
+        audience: env.GOOGLE_CLIENT_ID,
+    })
+    const payload = ticket.getPayload()
+    return payload?.email_verified ? (payload.email ?? null) : null
+}
+
 // {
 //   level: "info"
 //   message: {

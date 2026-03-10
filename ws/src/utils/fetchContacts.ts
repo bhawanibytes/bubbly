@@ -1,4 +1,3 @@
-import logger from "@configs/logger.config"
 import { peopleApiEndpoint } from "./googleApiClient"
 
 export interface ListConnectionParam {
@@ -7,37 +6,42 @@ export interface ListConnectionParam {
     userId: string
 }
 
+// Google adds the country code only when it knows the country. Without one, a
+// 10-digit mobile number is Indian: 098765 43210 -> +919876543210
+function toFullNumber(number: string) {
+    const compact = number.replace(/[^\d+]/g, "")
+    const match = compact.match(/^(?:\+?91|0)?([6-9]\d{9})$/)
+    return match ? `+91${match[1]}` : null
+}
+
+/** Every phone number in the user's Google contacts, with its name. Throws when Google can't be read. */
 export async function listConnection({
     access_token,
     refresh_token,
     userId,
 }: ListConnectionParam) {
-    // attached Configs to People Api Endpoint
     const people = peopleApiEndpoint(access_token, refresh_token, userId)
+    const contactRecord: Record<string, string> = {}
+    let pageToken: string | undefined
 
-    try {
-        // 4. Fetch connections
-        const res = await people.people.connections.list({
+    do {
+        const { data } = await people.people.connections.list({
             resourceName: "people/me",
-            personFields: "names,emailAddresses,phoneNumbers",
+            personFields: "names,phoneNumbers",
+            pageSize: 1000, // the most Google allows
+            pageToken,
         })
 
-        const connections = res.data.connections || []
-
-        const contactRecord: Record<string, string> = {}
-        connections.forEach((person) => {
+        for (const person of data.connections ?? []) {
             const name = person.names?.[0]?.displayName
-            const email = person.emailAddresses?.[0]?.value
-            const phone = person.phoneNumbers?.[0]?.canonicalForm
-
-            // If a phone number exists, add the entry to the object
-            if (phone && name) {
-                contactRecord[phone] = name
+            if (!name) continue
+            for (const { canonicalForm, value } of person.phoneNumbers ?? []) {
+                const number = canonicalForm ?? toFullNumber(value ?? "")
+                if (number) contactRecord[number] = name.slice(0, 255)
             }
-        })
+        }
+        pageToken = data.nextPageToken ?? undefined
+    } while (pageToken)
 
-        return contactRecord
-    } catch (error) {
-        logger.error("Error fetching connections:", error)
-    }
+    return contactRecord
 }
