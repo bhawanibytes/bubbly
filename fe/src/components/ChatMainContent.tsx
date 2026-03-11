@@ -1,3 +1,4 @@
+import { API } from "@/lib/api";
 import { RootState } from "@/redux/store";
 import { useMemo } from "react";
 import { useSelector } from "react-redux";
@@ -60,7 +61,7 @@ export const ChatMainContent = () => {
             {/* please integrate your contacts using your google account */}
             <Button
                 className={`mt-5 w-fit rounded-lg px-4 py-0 text-base font-normal`}
-                href={`${process.env.NEXT_PUBLIC_BACKEND_URL}/google/auth`}
+                href={`${API}/google/auth`}
             >
                 Import Contacts{" "}
             </Button>
