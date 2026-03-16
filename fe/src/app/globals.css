@@ -1,75 +1,88 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wdth,wght@0,62.5..100,100..900;1,62.5..100,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined");
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded");
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp");
-
-.material-symbols-outlined {
-    font-family: "Material Symbols Outlined";
-    font-weight: normal;
-    font-style: normal;
-    font-size: 24px; /* Change size using Tailwind */
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    direction: ltr;
-
-    /* Support for CSS content */
-    -webkit-font-feature-settings: "liga";
-    -webkit-font-smoothing: antialiased;
-}
-
 @import "tailwindcss";
 
-body {
-    font-family: "Plus Jakarta Sans", "Noto Sans", sans-serif;
-    box-sizing: border-box;
-}
-
-input {
-    outline: none;
-}
-
-/* Your CSS (e.g., global.css or inside <style> tag) */
-.custom-scrollbar::-webkit-scrollbar {
-    display: none; /* Chrome, Safari */
-}
-
-.custom-scrollbar {
-    -ms-overflow-style: none; /* IE & Edge */
-    scrollbar-width: none; /* Firefox */
-}
-
-@theme {
-    /* Brand Color */
-    --color-primary: var(--primary); /* Brand/accent => brand / CTA*/
-    --color-primary-foreground: var(
-        --primary-foreground
-    ); /* Text on primary => text on CTA */
-
-    /* Bg Colors */
-    --color-background: var(
-        --background-primary
-    ); /* App background => app shell */
-    --color-surface: var(
-        --background-secondary
-    ); /* Cards, panels => cards / sections */
-
-    /* Text Colors */
-    --color-foreground: var(
-        --text-primary
-    ); /* Primary text/icons => main text*/
-    --color-muted: var(--text-secondary); /* Secondary text => secondary text*/
-
-    /* Other Colors */
-    --color-destructive: var(--destructive); /* Errors, danger */
-    --color-border: var(--border); /* Borders, dividers */
-}
-
+/* light-dark() follows color-scheme: the device by default, or the choice in settings */
 :root {
-    --background-primary: #1d1f1f;
-    --background-secondary: #262524;
-    --text-primary: #fff;
-    --text-secondary: #97a1af;
+    color-scheme: light dark;
+    --page: light-dark(#e9eaee, #101114);
+    --panel: light-dark(#fbfbfc, #1a1b1f);
+    --field: light-dark(#eff0f3, #26282d);
+    --selected: light-dark(#eceef2, #26282d);
+    --raised: light-dark(#fbfbfc, #3b3e47);
+    --line: light-dark(#e5e6ea, #292b31);
+    --text: light-dark(#202126, #ececef);
+    --soft: light-dark(#62646e, #a1a3ad);
+    --mine: light-dark(#e2e5eb, #353840);
+    --theirs: light-dark(#f2f3f6, #222429);
+    --danger: light-dark(#b3203a, #ff9ba6);
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@theme inline {
+    --font-sans: var(--font-onest), system-ui, sans-serif;
+
+    --color-page: var(--page);
+    --color-panel: var(--panel);
+    --color-field: var(--field);
+    --color-selected: var(--selected);
+    --color-raised: var(--raised);
+    --color-line: var(--line);
+    --color-text: var(--text);
+    --color-soft: var(--soft);
+    --color-mine: var(--mine);
+    --color-theirs: var(--theirs);
+    --color-danger: var(--danger);
+
+    --animate-arrive: arrive 180ms ease-out both;
+}
+
+@layer base {
+    body {
+        background: var(--page);
+        color: var(--text);
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+    }
+}
+
+/* a floating area on the page background */
+@utility panel {
+    background: var(--panel);
+    border-radius: 1.25rem;
+}
+
+/* every person has a colour, set as --hue by personStyle() */
+@utility avatar {
+    background: light-dark(hsl(var(--hue) 45% 88%), hsl(var(--hue) 25% 28%));
+    color: light-dark(hsl(var(--hue) 45% 27%), hsl(var(--hue) 50% 86%));
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -1,20 +1,39 @@
 import "./globals.css";
-import { Metadata } from "next";
+import { Metadata, Viewport } from "next";
+import { Onest } from "next/font/google";
+
+const onest = Onest({
+    subsets: ["latin"],
+    variable: "--font-onest",
+});
 
 export const metadata: Metadata = {
-  title: "Bubbly",
-  description:
-    "Enjoy Whatsapp & Discord both's at one platform: Bubbly, Made with Love ❤️ in India by Bhawani Singh",
+    title: { default: "Bubbly", template: "%s | Bubbly" },
+    description:
+        "One-to-one chat with the people in your contacts. Messages arrive the moment you send them.",
 };
 
+export const viewport: Viewport = {
+    themeColor: [
+        { media: "(prefers-color-scheme: light)", color: "#e9eaee" },
+        { media: "(prefers-color-scheme: dark)", color: "#101114" },
+    ],
+};
+
+// runs before the first paint, so a chosen theme doesn't flash
+const applyTheme = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}`;
+
 export default function RootLayout({
-  children,
+    children,
 }: Readonly<{
-  children: React.ReactNode;
+    children: React.ReactNode;
 }>) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+    return (
+        <html lang="en" className={onest.variable} suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
+            </head>
+            <body className="font-sans antialiased">{children}</body>
+        </html>
+    );
 }
