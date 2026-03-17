@@ -2,8 +2,11 @@ import { baseQuery } from "@baseApi";
 import Response from "@shared/types/response.type";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import {
+    ForgetPinBody,
     LoginBody,
+    SetPinBody,
     SignupBody,
+    VerifyForgetPinBody,
     VerifySignupBody,
 } from "@shared/types/body/auth.type";
 
@@ -32,6 +35,22 @@ export const authApi = createApi({
                 body: data,
             }),
         }),
+        requestPinCode: builder.mutation<Response, ForgetPinBody>({
+            query: (body) => ({ url: "/forget-pin", method: "POST", body }),
+        }),
+        verifyPinCode: builder.mutation<Response, VerifyForgetPinBody>({
+            query: (body) => ({
+                url: "/verify-forget-pin",
+                method: "POST",
+                body,
+            }),
+        }),
+        setPin: builder.mutation<Response, SetPinBody>({
+            query: (body) => ({ url: "/set-pin", method: "POST", body }),
+        }),
+        logoutUser: builder.mutation<Response, void>({
+            query: () => ({ url: "/logout", method: "POST" }),
+        }),
     }),
 });
 
@@ -39,4 +58,8 @@ export const {
     useRegisterMutation,
     useVerifyUserMutation,
     useLoginUserMutation,
+    useRequestPinCodeMutation,
+    useVerifyPinCodeMutation,
+    useSetPinMutation,
+    useLogoutUserMutation,
 } = authApi;

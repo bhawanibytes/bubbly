@@ -1,41 +1,30 @@
-import { createSlice } from "@reduxjs/toolkit";
-interface InitialState {
-  fullname: string;
-  number: string;
-  pin: number | null;
-  otpStatus: boolean;
-  otp: number | null;
-  token: string;
-  // userId: string;
-}
-const initialState: InitialState = {
-  fullname: "",
-  number: "",
-  pin: null,
-  otpStatus: false,
-  otp: null,
-  token: "",
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+
+// a sign-up that waits for its code
+const initialState = {
+    number: "",
+    token: "", // proves that the code is entered in the browser that signed up
+    otpStatus: false, // true while the code screen is shown
 };
+
 export const authSlice = createSlice({
-  name: "auth",
-  initialState,
-  reducers: {
-    signupFormData: (state, action) => {
-      const { fullname, number, pin, token } = action.payload;
-      state.fullname = fullname;
-      state.number = number;
-      state.pin = pin;
-      state.token = token;
+    name: "auth",
+    initialState,
+    reducers: {
+        codeSent: (
+            state,
+            action: PayloadAction<{ number: string; token: string }>
+        ) => {
+            state.number = action.payload.number;
+            state.token = action.payload.token;
+            state.otpStatus = true;
+        },
+        backToSignup: (state) => {
+            state.otpStatus = false;
+        },
     },
-    verifyFormData: (state, action) => {
-      state.otp = action.payload.otp;
-    },
-    otpStatus: (state, action) => {
-      state.otpStatus = action.payload.otpStatus;
-    },
-  },
 });
 
-export const { signupFormData, verifyFormData, otpStatus } = authSlice.actions;
+export const { codeSent, backToSignup } = authSlice.actions;
 
 export default authSlice.reducer;
