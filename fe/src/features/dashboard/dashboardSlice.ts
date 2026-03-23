@@ -1,24 +1,25 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { MessageTableSelect } from "@shared/types/response/messages.type";
-import type { VerticleMenu } from "@sections/VerticalNavMenu";
+
+export type ActiveMenu = "chat" | "setting";
 
 export interface StateMessageType extends MessageTableSelect {
     senderOfThisMessage: { phoneNumber: string };
 }
 
 export interface DashboardStateType {
-    ActiveMenu: VerticleMenu;
+    ActiveMenu: ActiveMenu;
+    userNumber: string; // the signed-in user
     contacts: Record<string, string> | null;
     contactIntegration: boolean;
-    searchActive: boolean;
     activeContact: string;
 }
 
 const initialState: DashboardStateType = {
     ActiveMenu: "chat",
+    userNumber: "",
     contacts: {},
     contactIntegration: false,
-    searchActive: false,
     activeContact: "",
 };
 
@@ -26,6 +27,12 @@ export const dashboardSlice = createSlice({
     name: "dashboard",
     initialState,
     reducers: {
+        setUserNumber: (
+            state,
+            action: PayloadAction<{ userNumber: string }>
+        ) => {
+            state.userNumber = action.payload.userNumber;
+        },
         updateContactIntegration: (
             state,
             action: PayloadAction<{
@@ -46,19 +53,10 @@ export const dashboardSlice = createSlice({
         },
         setActiveMenu: (
             state,
-            action: PayloadAction<{ selectedMenu: VerticleMenu }>
+            action: PayloadAction<{ selectedMenu: ActiveMenu }>
         ) => {
             const { selectedMenu } = action.payload;
             state.ActiveMenu = selectedMenu;
-        },
-        setSearchStatus: (
-            state,
-            action: PayloadAction<{
-                search: boolean;
-            }>
-        ) => {
-            const { search } = action.payload;
-            state.searchActive = search;
         },
         setActiveContact: (
             state,
@@ -73,10 +71,10 @@ export const dashboardSlice = createSlice({
 });
 
 export const {
+    setUserNumber,
     updateContactIntegration,
     setContacts,
     setActiveMenu,
-    setSearchStatus,
     setActiveContact,
 } = dashboardSlice.actions;
 export default dashboardSlice.reducer;
