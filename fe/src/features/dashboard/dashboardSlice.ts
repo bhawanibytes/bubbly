@@ -7,11 +7,15 @@ export interface StateMessageType extends MessageTableSelect {
     senderOfThisMessage: { phoneNumber: string };
 }
 
+// how a contact import ended, set by the backend in /dashboard?google=
+export type ImportResult = "imported" | "not-allowed" | "failed";
+
 export interface DashboardStateType {
     ActiveMenu: ActiveMenu;
     userNumber: string; // the signed-in user
     contacts: Record<string, string> | null;
     contactIntegration: boolean;
+    importResult: ImportResult | null;
     activeContact: string;
 }
 
@@ -20,6 +24,7 @@ const initialState: DashboardStateType = {
     userNumber: "",
     contacts: {},
     contactIntegration: false,
+    importResult: null,
     activeContact: "",
 };
 
@@ -57,6 +62,12 @@ export const dashboardSlice = createSlice({
         ) => {
             const { selectedMenu } = action.payload;
             state.ActiveMenu = selectedMenu;
+            state.importResult = null;
+        },
+        // back from Google: open settings, where the result is shown
+        showImportResult: (state, action: PayloadAction<ImportResult>) => {
+            state.importResult = action.payload;
+            state.ActiveMenu = "setting";
         },
         setActiveContact: (
             state,
@@ -75,6 +86,7 @@ export const {
     updateContactIntegration,
     setContacts,
     setActiveMenu,
+    showImportResult,
     setActiveContact,
 } = dashboardSlice.actions;
 export default dashboardSlice.reducer;

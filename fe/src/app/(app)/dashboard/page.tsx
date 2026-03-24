@@ -10,7 +10,9 @@ import { useInitialFetchQuery } from "@features/dashboard/dashboardApi";
 import {
     setContacts,
     setUserNumber,
+    showImportResult,
     updateContactIntegration,
+    type ImportResult,
 } from "@features/dashboard/dashboardSlice";
 import { EmptyPane } from "@components/chat/EmptyPane";
 import Button from "@components/ui/Button";
@@ -49,6 +51,16 @@ export default function Dashboard() {
         dispatch(setContacts({ contactRecord: contactRecords.contactMap }));
         dispatch(setUserNumber({ userNumber }));
     }, [data, dispatch]);
+
+    // back from importing contacts
+    useEffect(() => {
+        const result = new URLSearchParams(window.location.search).get(
+            "google"
+        );
+        if (!result) return;
+        dispatch(showImportResult(result as ImportResult));
+        window.history.replaceState(null, "", "/dashboard");
+    }, [dispatch]);
 
     useEffect(() => {
         if (isLoggedOut) router.replace("/login");

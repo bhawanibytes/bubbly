@@ -1,7 +1,7 @@
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { ChatMainContent } from "@components/chat/ChatMainContent";
-import { SettingMainContent } from "@components/SettingMainContent";
+import { SettingMainContent } from "@components/chat/SettingMainContent";
 
 export const MainContent = ({ className = "" }: { className?: string }) => {
     const ActiveMenu = useSelector(
