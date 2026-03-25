@@ -29,11 +29,13 @@ const moveChatToTop = (state: chatStateInterface, chatId: string) => {
     return state.chatList[0];
 };
 
-// the server only knows saved messages, so keep the ones that are still unsent
+// a reload brings only saved messages, so keep the ones that are still unsent
 const withUnsent = (state: chatStateInterface, chat: Chat): Chat => {
     const old = state.chatList.find(({ id }) => id === chat.id);
+    const saved = new Set(chat.allMessagesOfThisChat.map(({ id }) => id));
     const unsent = old?.allMessagesOfThisChat.filter(
-        ({ isPending, isFailed }: PendingMessage) => isPending || isFailed
+        ({ id, isPending, isFailed }: PendingMessage) =>
+            (isPending || isFailed) && !saved.has(id)
     );
     if (!unsent?.length) return chat;
     return {
@@ -44,11 +46,11 @@ const withUnsent = (state: chatStateInterface, chat: Chat): Chat => {
 
 const findMessage = (
     state: chatStateInterface,
-    { chatId, tempId }: { chatId: string; tempId: string }
+    { chatId, id }: { chatId: string; id: string }
 ): PendingMessage | undefined =>
     state.chatList
-        .find(({ id }) => id === chatId)
-        ?.allMessagesOfThisChat.find(({ id }) => id === tempId);
+        .find((chat) => chat.id === chatId)
+        ?.allMessagesOfThisChat.find((message) => message.id === id);
 
 export const chatSlice = createSlice({
     name: "chats",
@@ -115,30 +117,22 @@ export const chatSlice = createSlice({
         // Add a saved message, or replace the copy that is already on screen
         receiveMessage: (
             state,
-            action: PayloadAction<{ message: ChatMessage; tempId?: string }>
+            action: PayloadAction<{ message: ChatMessage }>
         ) => {
-            const { message, tempId } = action.payload;
+            const { message } = action.payload;
             const chat = moveChatToTop(state, message.chatId);
             if (!chat) return;
             const messages = chat.allMessagesOfThisChat;
-            const isCopy = ({ id }: ChatMessage) =>
-                id === message.id || id === tempId;
-            const index = messages.findIndex(isCopy);
-            if (index === -1) {
+            const index = messages.findIndex(({ id }) => id === message.id);
+            if (index === -1)
                 messages.push({ ...message, isNew: true } as PendingMessage);
-                return;
-            }
-            messages[index] = message;
-            // after a reload, the unsent copy can be there next to the saved one
-            chat.allMessagesOfThisChat = messages.filter(
-                (other, i) => i === index || !isCopy(other)
-            );
+            else messages[index] = message;
         },
 
         // Try a failed message again
         markMessagePending: (
             state,
-            action: PayloadAction<{ chatId: string; tempId: string }>
+            action: PayloadAction<{ chatId: string; id: string }>
         ) => {
             const message = findMessage(state, action.payload);
             if (!message) return;
@@ -149,10 +143,11 @@ export const chatSlice = createSlice({
         // Mark a message that could not be sent
         markMessageFailed: (
             state,
-            action: PayloadAction<{ chatId: string; tempId: string }>
+            action: PayloadAction<{ chatId: string; id: string }>
         ) => {
             const message = findMessage(state, action.payload);
-            if (!message) return;
+            // the live copy can arrive although the answer got lost
+            if (!message?.isPending) return;
             message.isPending = false;
             message.isFailed = true;
         },

@@ -16,29 +16,29 @@ export function useSendMessage(chatId: string) {
         (state: RootState) => state.dashboard.userNumber
     );
 
-    const deliver = async (content: string, tempId: string) => {
+    const deliver = async (content: string, id: string) => {
         try {
             const { data } = await sendDm({
                 chatId,
                 content,
                 messageType: "text",
                 replyTo: null,
-                id: tempId,
+                id,
             }).unwrap();
-            dispatch(receiveMessage({ message: data, tempId }));
+            dispatch(receiveMessage({ message: data }));
         } catch {
-            dispatch(markMessageFailed({ chatId, tempId }));
+            dispatch(markMessageFailed({ chatId, id }));
         }
     };
 
     const send = (content: string) => {
-        const tempId = `temp-${Date.now()}`;
+        const id = crypto.randomUUID();
         // the server sends dates as text, so the store holds text too
         const now = new Date().toISOString() as unknown as Date;
         dispatch(
             addMessageToState({
                 messageObj: {
-                    id: tempId,
+                    id,
                     chatId,
                     content,
                     messageType: "text",
@@ -51,12 +51,12 @@ export function useSendMessage(chatId: string) {
                 },
             })
         );
-        return deliver(content, tempId);
+        return deliver(content, id);
     };
 
-    const resend = (tempId: string, content: string) => {
-        dispatch(markMessagePending({ chatId, tempId }));
-        return deliver(content, tempId);
+    const resend = (id: string, content: string) => {
+        dispatch(markMessagePending({ chatId, id }));
+        return deliver(content, id);
     };
 
     return { send, resend };
