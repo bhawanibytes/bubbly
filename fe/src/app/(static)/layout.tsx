@@ -1,21 +1,9 @@
-import Navbar from "@components/Navbar";
-import Footer from "@components/Footer";
+import { SiteFrame } from "@components/site/SiteFrame";
 
 export default function StaticLayout({
-  children,
+    children,
 }: Readonly<{
-  children: React.ReactNode;
+    children: React.ReactNode;
 }>) {
-  return (
-    <>
-      <header className="mx-10">
-        <Navbar />
-      </header>
-      <div className="w-full border-t-2 border-[#F2F2F2]"></div>
-      {children}
-      <footer className="mx-40">
-        <Footer />
-      </footer>
-    </>
-  );
+    return <SiteFrame>{children}</SiteFrame>;
 }
