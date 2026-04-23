@@ -8,8 +8,13 @@ const nextConfig: NextConfig = {
             destination: `${process.env.NEXT_PUBLIC_BACKEND_URL}/:path*`,
         },
     ],
-    // a sleeping backend needs time to start
-    experimental: { proxyTimeout: 120_000 },
+    // the project has its own AGENTS.md
+    agentRules: false,
+    experimental: {
+        agentUpgrade: false,
+        // a sleeping backend needs time to start
+        proxyTimeout: 120_000,
+    },
 };
 
 export default nextConfig;
