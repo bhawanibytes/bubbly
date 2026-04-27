@@ -48,10 +48,8 @@ Both apps need the whole repository, because they share code and one lockfile. A
 
 **Backend (Render, `bubbly-api-qfcx.onrender.com`).** It can't run on Vercel, because it is a long-running server with a native module.
 
-- Root directory: the repository root
-- Build: `pnpm install --frozen-lockfile && pnpm --filter ws build`
-- Start: `pnpm --filter ws start`
-- Node 22, 24 or 26, on a Linux image with glibc (Debian, not Alpine)
+- Runtime: Docker, with the Dockerfile `ws/Dockerfile`. Render's own Node runtime has an older Linux (Debian 12) that can't load uWebSockets.js.
+- Root directory and Docker build context: the repository root
 - Set every variable from `ws/.env.example`, with `NODE_ENV=production`. From then on, **sign-ups send real SMS**.
 - `FRONTEND_URL` must be the exact frontend address without a slash at the end. Requests and sockets from other addresses are refused.
 - `GOOGLE_REDIRECT_URI` is `https://bubbly.vercel.app/api/google/callback`: the **frontend** address with `/api`. It must also be in the Google OAuth client.

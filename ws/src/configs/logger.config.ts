@@ -31,34 +31,31 @@ const uppercaseFormat = format((info) => {
   return info
 })
 
-const loggerTransports: (
-  | transports.FileTransportInstance
-  | transports.ConsoleTransportInstance
-)[] = [
-  new transports.File({
-    filename: "log/app.log",
-    format: format.json(),
-  }),
-]
+const isDevelopment = env.NODE_ENV === "development"
 
-if (env.NODE_ENV === "development") {
-  loggerTransports.push(
-    new transports.Console({
-      format: format.combine(
-        uppercaseFormat(),
-        format.colorize(),
-        consoleFormat,
-      ),
-    }),
-  )
-}
+const consoleTransport = new transports.Console({
+  format: isDevelopment
+    ? format.combine(uppercaseFormat(), format.colorize(), consoleFormat)
+    : format.json(),
+})
+
+// hosts show what is printed, and lose files on every restart
+const target = (file: string) =>
+  isDevelopment
+    ? new transports.File({ filename: `log/${file}` })
+    : consoleTransport
 
 const logger = createLogger({
   level: "info",
   format: baseFormat,
-  transports: loggerTransports,
-  exceptionHandlers: [new transports.File({ filename: "log/exceptions.log" })],
-  rejectionHandlers: [new transports.File({ filename: "log/rejections.log" })],
+  transports: isDevelopment
+    ? [
+        new transports.File({ filename: "log/app.log", format: format.json() }),
+        consoleTransport,
+      ]
+    : [consoleTransport],
+  exceptionHandlers: [target("exceptions.log")],
+  rejectionHandlers: [target("rejections.log")],
   exitOnError: false,
 })
 

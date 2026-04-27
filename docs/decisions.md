@@ -36,7 +36,9 @@ Sending reuses the routes, sign-in check and error handling that already exist, 
 
 uWebSockets.js is a native module. Each release contains one compiled file per Node version, so a new Node major needs a new release of the library. Version 20.52 stopped at Node 24. Node 26 support arrived in 20.67, which dropped Node 20 and 25.
 
-**When upgrading Node:** check the uWebSockets.js release notes first, then update the version in `ws/package.json` and `engines` in the root `package.json`.
+The compiled files also need glibc 2.38 or newer. Render's Node runtime has 2.36, so the backend runs there from its own image, `ws/Dockerfile`, based on Debian 13.
+
+**When upgrading Node:** check the uWebSockets.js release notes first, then update the version in `ws/package.json`, `engines` in the root `package.json` and `ws/Dockerfile`.
 
 ## Backend on Render, frontend on Vercel
 
