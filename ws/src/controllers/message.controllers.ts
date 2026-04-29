@@ -12,8 +12,10 @@ import { chatMembers } from "@db/schema/chatMembers"
 import logger from "@configs/logger.config"
 import { contacts } from "@db/schema/contacts"
 import { saveMessage } from "@utils/saveMessage"
+import { answerVisitor } from "@utils/trial"
 import { z } from "zod"
 import { sendToUsers } from "@controllers/socket.controllers"
+import { refuseTrialMessage } from "@controllers/trial.controllers"
 
 // sendMessage (text, emoji, media, replies)
 
@@ -155,12 +157,7 @@ export async function sendDM(
     const { chatId, content, messageType, replyTo, id } = body
 
     //ensure minimum required parameters, senderId, chatId, messageContent received correctly
-    if (
-        !senderId ||
-        !chatId ||
-        !content ||
-        !z.uuid().safeParse(id).success
-    ) {
+    if (!senderId || !chatId || !content || !z.uuid().safeParse(id).success) {
         return {
             success: false,
             status: "400 Bad Request",
@@ -169,6 +166,10 @@ export async function sendDM(
     }
 
     try {
+        if (res.user.trial) {
+            const refused = await refuseTrialMessage(senderId, content)
+            if (refused) return refused
+        }
         // is this sender part of this chat? if yes, send message if not return
         const members = await db.query.chatMembers.findMany({
             where: eq(chatMembers.chatId, chatId),
@@ -207,6 +208,7 @@ export async function sendDM(
             members.map((member) => member.userId),
             { type: "message:new", message },
         )
+        if (res.user.trial) answerVisitor(chatId, senderId)
 
         return {
             success: true,

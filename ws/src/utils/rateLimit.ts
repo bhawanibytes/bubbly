@@ -20,6 +20,16 @@ const SMS_LIMITS: Limit[] = [
     [5, DAY],
 ]
 
+// anyone can start a trial, so these keep the database from filling up
+const TRIAL_LIMITS: Limit[] = [
+    [60, HOUR],
+    [300, DAY],
+]
+const TRIAL_MESSAGE_LIMITS: Limit[] = [
+    [20, MINUTE],
+    [200, DAY],
+]
+
 const keyOf = (name: string, seconds: number) => `limit:${name}:${seconds}`
 
 /**
@@ -88,4 +98,20 @@ export async function limitSms(purpose: string, number: string) {
     // a new code gets new tries
     await forget(`code:${purpose}:${number}`, CODE_LIMITS)
     return null
+}
+
+/** Call before creating a trial account. Counts all visitors together. */
+export async function limitTrials() {
+    const wait = await countTry("trial", TRIAL_LIMITS)
+    return wait
+        ? refuse(
+              `Too many people are trying Bubbly. Wait ${waitText(wait)}, or create an account.`,
+          )
+        : null
+}
+
+/** Call before saving a message from a trial account. */
+export async function limitTrialMessage(userId: string) {
+    const wait = await countTry(`trialMessage:${userId}`, TRIAL_MESSAGE_LIMITS)
+    return wait ? refuseFor(wait) : null
 }

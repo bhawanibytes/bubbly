@@ -5,6 +5,8 @@ import { users } from "@db/schema/users"
 import { UserExistsBody } from "@shared/types/body/user.type"
 import Response from "@shared/types/response.type"
 import { and, eq } from "drizzle-orm"
+import { notInTrial } from "@controllers/trial.controllers"
+import { isSamplePerson } from "@utils/trial"
 
 // getUserProfile (fetch user info)
 
@@ -34,6 +36,8 @@ export async function userExists(
             message: "All arg required",
         }
     }
+
+    if (res.user.trial && !isSamplePerson(userNumber)) return notInTrial()
 
     try {
         let [userDetails] = await db

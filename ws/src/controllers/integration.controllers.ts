@@ -58,6 +58,7 @@ async function redirectToGoogle(
 
 // Authorize for Google Contacts
 export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
+    if (res.user.trial) return redirect("/dashboard")
     return redirectToGoogle(res.user.id, {
         scope: `openid email profile ${CONTACTS_SCOPE}`,
         access_type: "offline", // ensures refresh_token
@@ -93,7 +94,7 @@ async function signInWithGoogle(code: string): Promise<Response> {
         if (!user) return redirect("/login?google=not-linked")
 
         return redirect("/dashboard", {
-            "Set-Cookie": createAuthCookies(user.id),
+            "Set-Cookie": createAuthCookies({ id: user.id }),
         })
     } catch (error) {
         logger.error(`Google sign-in failed: ${error}`)

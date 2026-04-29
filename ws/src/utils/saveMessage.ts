@@ -12,11 +12,27 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
  */
 export async function saveMessage(
     tx: Transaction,
-    { id, chatId, senderId, content, messageType, replyTo }: MessageTableInsert,
+    {
+        id,
+        chatId,
+        senderId,
+        content,
+        messageType,
+        replyTo,
+        createdAt,
+    }: MessageTableInsert,
 ) {
     const [message] = await tx
         .insert(messages)
-        .values({ id, chatId, senderId, content, messageType, replyTo })
+        .values({
+            id,
+            chatId,
+            senderId,
+            content,
+            messageType,
+            replyTo,
+            createdAt,
+        })
         .onConflictDoNothing()
         .returning()
     if (!message) {
@@ -39,7 +55,7 @@ export async function saveMessage(
             lastMessageId: message.id,
             lastMessageContent: message.content,
             lastMessageSender: message.senderId,
-            lastMessageTimestamp: new Date(),
+            lastMessageTimestamp: createdAt ?? new Date(),
         })
         .where(eq(chats.id, chatId))
     return message

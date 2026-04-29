@@ -10,6 +10,8 @@ import { CreateDmChatBody, leaveGroupBody } from "@shared/types/body/chat.type"
 import { saveMessage } from "@utils/saveMessage"
 import { getChatForUser } from "@utils/getChatForUser"
 import { sendToUsers } from "@controllers/socket.controllers"
+import { notInTrial, refuseTrialMessage } from "@controllers/trial.controllers"
+import { answerVisitor, isSamplePerson } from "@utils/trial"
 
 // createChat (1-to-1 or group)
 
@@ -39,6 +41,11 @@ export async function createDmChat(
         }
     }
     try {
+        if (res.user.trial) {
+            if (!isSamplePerson(receiverNumber)) return notInTrial()
+            const refused = await refuseTrialMessage(senderId, messageContent)
+            if (refused) return refused
+        }
         // finds if receiver has an account, else returns
         const [receiver] = await db
             .select()
@@ -127,6 +134,7 @@ export async function createDmChat(
         }
         sendToUsers([senderId], { type: "chat:new", chat: senderChat })
         sendToUsers([receiver.id], { type: "chat:new", chat: receiverChat })
+        if (res.user.trial) answerVisitor(chatId, senderId)
 
         return {
             success: true,

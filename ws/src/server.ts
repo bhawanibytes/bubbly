@@ -10,6 +10,7 @@ import registerSettingRoutes from "@routes/setting.route"
 import registerMessageRoutes from "./routes/message.route"
 import { registerSocket } from "@controllers/socket.controllers"
 import registerIntegrationRoutes from "@routes/integration.routes"
+import { deleteExpiredTrials } from "@utils/trial"
 
 const port = env.SERVER_PORT
 const app = uWS.App()
@@ -63,6 +64,8 @@ app.any("/*", (res, req) => {
 app.listen(port, (token) => {
     if (token) {
         logger.info(`Listening to port ${port}`)
+        deleteExpiredTrials()
+        setInterval(deleteExpiredTrials, 60 * 60 * 1000)
     } else {
         logger.error(`Failed to listen to port ${port}`)
     }

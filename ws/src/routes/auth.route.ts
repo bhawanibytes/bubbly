@@ -8,6 +8,7 @@ import {
     verifyForgetPin,
     verifySignup,
 } from "@controllers/auth.controllers"
+import { startTrial } from "@controllers/trial.controllers"
 import { AppType } from "@/types/type.uws"
 import authMiddleware from "@middlewares/auth.middleware"
 import asyncCorsMiddlewareWrapper from "@wrappers/asyncCorsMiddleware.wrapper"
@@ -17,6 +18,7 @@ export default function registerAuthRoutes(app: AppType) {
     app.post("/signup", asyncJsonCorsMiddleware(signup))
     app.post("/verify-signup", asyncJsonCorsMiddleware(verifySignup))
     app.post("/login", asyncJsonCorsMiddleware(login))
+    app.post("/trial", asyncCorsMiddlewareWrapper(startTrial))
     app.post("/logout", asyncCorsMiddlewareWrapper(logout))
     app.get(
         "/socket-ticket",

@@ -5,9 +5,14 @@ import { eq } from "drizzle-orm"
 import { users } from "@schema/users"
 import cache from "@configs/cache.config"
 import generateOtp from "@utils/generateOtp"
-import { clearAuthCookies, createAuthCookies } from "@utils/authCookies"
+import {
+    clearAuthCookies,
+    createAuthCookies,
+    readLogin,
+} from "@utils/authCookies"
 import { limitCode, limitPin, limitSms, pinWasRight } from "@utils/rateLimit"
 import { createSocketTicket } from "@utils/socketTicket"
+import { deleteTrial } from "@utils/trial"
 import sendOtp from "@configs/message.config"
 import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
@@ -175,7 +180,7 @@ export async function verifySignup(
             status: "202 Accepted",
             message: "Otp matched.",
             headers: {
-                "Set-Cookie": createAuthCookies(user.id),
+                "Set-Cookie": createAuthCookies({ id: user.id }),
             },
             data: {
                 number: user.phoneNumber,
@@ -248,7 +253,7 @@ export async function login(
                 status: "200 OK",
                 message: "Logged in successfully",
                 headers: {
-                    "Set-Cookie": createAuthCookies(user.id),
+                    "Set-Cookie": createAuthCookies({ id: user.id }),
                 },
                 data: {
                     number: user.phoneNumber,
@@ -414,7 +419,7 @@ export async function setPin(
             status: "202 Accepted",
             message: "Pin is reset",
             headers: {
-                "Set-Cookie": createAuthCookies(user.id),
+                "Set-Cookie": createAuthCookies({ id: user.id }),
             },
         }
     } catch (error) {
@@ -427,8 +432,16 @@ export async function setPin(
     }
 }
 
-// removes the login cookies from the browser
-export async function logout(): Promise<Response> {
+// removes the login cookies from the browser, and a trial with everything in it
+export async function logout(res: UWSRes, req: UWSReq): Promise<Response> {
+    let trialId = ""
+    try {
+        const { id, trial } = readLogin(req)
+        if (trial) trialId = id
+    } catch {
+        // already logged out
+    }
+    if (trialId) await deleteTrial(trialId)
     return {
         success: true,
         status: "200 OK",
