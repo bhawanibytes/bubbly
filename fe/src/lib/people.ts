@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Chat } from "@shared/types/socket.type";
+import { isTrialNumber } from "@shared/types/trial";
 
 const HUES = [205, 28, 150, 330, 265, 50];
 
@@ -13,9 +14,11 @@ export function personStyle(key: string): CSSProperties {
     return { "--hue": HUES[hash % HUES.length] } as CSSProperties;
 }
 
-// +919000000001 -> +91 90000 00001
+// +919000000001 -> +91 90000 00001, and sample people show what they are
 export const formatNumber = (number: string) =>
-    number.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
+    isTrialNumber(number)
+        ? "Replies automatically"
+        : number.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
 
 export function initials(name: string) {
     const words = name.match(/\p{L}+/gu);

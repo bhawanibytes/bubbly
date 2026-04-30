@@ -10,7 +10,8 @@ Base URL: `/api` on the frontend. Bodies are JSON. Answers look like `{ success,
 | `POST /signup` | | `fullname, number, pin` | Sends a code by SMS (printed in development) and returns a `token` for the next step |
 | `POST /verify-signup` | | `number, otp, token` | Saves the account and sets the login cookies |
 | `POST /login` | | `number, pin` | Sets the login cookies |
-| `POST /logout` | | | Removes the login cookies |
+| `POST /trial` | | | Creates a trial account and sets the login cookies. Changes nothing when already logged in |
+| `POST /logout` | | | Removes the login cookies. Also deletes a trial |
 | `POST /forget-pin` | | `number` | Sends a code |
 | `POST /verify-forget-pin` | | `number, userOtp` | Returns a `token` for the next step |
 | `POST /set-pin` | | `number, userPin, token` | Saves the PIN and logs in. The token works once and for 10 minutes |
@@ -28,7 +29,9 @@ Numbers include the country code, such as `+919000000001`. Codes work once and f
 | `GET /my-chats` | yes | | Not used by the app |
 | `POST /fetch-messages` | yes | `chatId` | Unfinished: always answers without messages |
 
-`GET /socket-ticket` (login needed) returns `{ ticket }` for opening the socket. Sign-up, login and code routes answer `429` after too many tries, with a `message` that can be shown as it is.
+`GET /socket-ticket` (login needed) returns `{ ticket }` for opening the socket. Sign-up, login, code and trial routes answer `429` after too many tries, with a `message` that can be shown as it is.
+
+A trial account gets `403` for writing to, or looking up, anyone who isn't a sample person.
 
 ## Google and contacts
 

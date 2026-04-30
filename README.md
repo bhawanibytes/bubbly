@@ -27,7 +27,7 @@ pnpm dev               # app on http://localhost:3000, API on http://localhost:4
 
 If you already have a `ws/.env`, its `DATABASE_URL` must match the password in `docker-compose.yml`.
 
-**Signing in:** seeded users have the PIN `1234`. Working numbers are 9000000001, 9000000002, 9000000004, 9000000005, 9000000007 and 9000000008. If you sign up instead, no SMS is sent: the code is printed in the backend's terminal.
+**Signing in:** the home page has a trial that needs no account. Seeded users have the PIN `1234`. Working numbers are 9000000001, 9000000002, 9000000004, 9000000005, 9000000007 and 9000000008. If you sign up instead, no SMS is sent: the code is printed in the backend's terminal.
 
 To chat with yourself, use a second browser or a private window for the second user.
 

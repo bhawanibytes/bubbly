@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 const QUESTIONS = [
     [
         "Who can use it?",
-        "Anyone with an Indian (+91) mobile number. It’s free and runs in your browser.",
+        "Anyone can try it without an account. To create one, you need an Indian (+91) mobile number. It’s free and runs in your browser.",
     ],
     [
         "What happens to my contacts?",

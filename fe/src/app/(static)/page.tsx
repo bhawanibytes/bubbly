@@ -1,6 +1,7 @@
 import ChatPreview from "@components/home/ChatPreview";
 import { Features } from "@components/home/Features";
 import { Questions } from "@components/home/Questions";
+import { TryButton } from "@components/site/TryButton";
 import { ButtonLink } from "@components/ui/Button";
 
 export default function Home() {
@@ -14,9 +15,12 @@ export default function Home() {
                     One-to-one messages with the people in your contacts,
                     delivered live.
                 </p>
-                <ButtonLink href="/signup" className="mt-6">
-                    Create an account
-                </ButtonLink>
+                <div className="mt-6 flex flex-wrap gap-3 md:justify-center">
+                    <TryButton />
+                    <ButtonLink href="/signup" variant="quiet">
+                        Create an account
+                    </ButtonLink>
+                </div>
             </div>
             <ChatPreview />
             <Features />

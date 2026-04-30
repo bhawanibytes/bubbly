@@ -1,10 +1,11 @@
 # Status
 
-**Stage:** the core works locally: accounts, contacts and live one-to-one chat. It isn't ready for the public yet; see "Before going live" in the [roadmap](roadmap.md).
+**Stage:** live as a portfolio project: accounts, contacts and one-to-one chat. For what a real launch still needs, see "Before a real launch" in the [roadmap](roadmap.md).
 
 ## Works
 
 - Sign up with a phone number and a one-time code, log in with a PIN
+- Try it without an account, with sample people who reply automatically
 - Reset a forgotten PIN with a code by SMS
 - Sign in with Google for accounts with imported contacts
 - Import Google contacts, and import them again from settings
@@ -15,7 +16,7 @@
 - One-to-one chat with live messages, on several tabs at once
 - Reconnecting after a lost connection, and catching up on missed messages
 - "Sending..." on messages, and "Try again" when one fails, without saving it twice
-- Waking a sleeping backend automatically from the login and signup pages
+- Waking a sleeping backend automatically from the login and signup pages, and when a trial starts
 - One pnpm workspace with shared types and validation
 - Home page, "How it works", privacy and "page not found"
 - SMS only in production

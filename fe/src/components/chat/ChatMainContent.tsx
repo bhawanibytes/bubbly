@@ -1,5 +1,6 @@
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
+import { useIsTrial } from "@features/dashboard/useIsTrial";
 import { nameOf, phoneNumberOf } from "@/lib/people";
 import ChatWindow from "./ChatWindow";
 import { ContactMainContent } from "./ContactMainContent";
@@ -13,6 +14,8 @@ export const ChatMainContent = () => {
     const { chatList, selectedChatId } = useSelector(
         (state: RootState) => state.chat
     );
+
+    const isTrial = useIsTrial();
 
     // without a selected chat, use the DM with the open contact: they may have just written first
     const chat = chatList.find((chat) =>
@@ -40,6 +43,15 @@ export const ChatMainContent = () => {
     }
 
     if (activeContact) return <ContactMainContent key={activeContact} />;
+
+    if (isTrial) {
+        return (
+            <EmptyPane title="Write to someone">
+                Everyone here is a sample person and replies automatically. This
+                trial is only yours, and it’s deleted after a day.
+            </EmptyPane>
+        );
+    }
 
     if (chatList.length || Object.keys(contacts ?? {}).length) {
         return (

@@ -11,6 +11,7 @@ import {
     PhoneField,
     TextField,
 } from "@components/ui/fields";
+import { TryButton } from "@components/site/TryButton";
 import { WakeupBackend } from "@components/ui/WakeupBackend";
 import { AuthSwitch } from "./AuthScreen";
 import { errorText } from "./errors";
@@ -53,6 +54,9 @@ const SignupForm = () => {
             <Button type="submit" disabled={isLoading}>
                 {isLoading ? "Sending your code..." : "Send me a code"}
             </Button>
+            <div className="flex flex-col gap-2">
+                <TryButton variant="quiet" />
+            </div>
             <AuthSwitch>
                 Have an account? <Link href="/login">Log in</Link>
             </AuthSwitch>

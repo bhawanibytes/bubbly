@@ -16,7 +16,7 @@ Messages are **sent** over HTTP and **received** over the WebSocket. The socket 
 | --- | --- |
 | `server.ts` | Creates the app, registers the socket and the routes |
 | `routes/` | URL → middleware → controller |
-| `middlewares/auth.middleware.ts` | Reads the `accessToken` cookie, sets `res.user.id`, otherwise answers 401 |
+| `middlewares/auth.middleware.ts` | Reads the `accessToken` cookie, sets `res.user.id` and `res.user.trial`, otherwise answers 401 |
 | `wrappers/` | Run a controller and write its answer: status, CORS, headers, JSON. One for requests with a JSON body, one without |
 | `controllers/` | The logic. Each returns `{ success, status, message, data?, headers? }` |
 | `utils/` | Helpers, listed below |
@@ -27,7 +27,7 @@ Helpers worth knowing:
 
 - `saveMessage(tx, message)`: inserts a message and updates the chat's `lastMessage*` fields
 - `getChatForUser(chatId, userId)`: a chat as one user sees it, with the *other* members
-- `createAuthCookies(userId)`: the two login cookies
+- `createAuthCookies({ id, trial })`: the two login cookies. `readLogin(req)` reads them
 - `sendToUsers(userIds, event)`, in `socket.controllers.ts`: pushes to every open tab of those users
 
 ### How a message travels
@@ -51,9 +51,19 @@ The first message to someone uses `POST /create-dm-and-message`, which creates t
 - **Phone:** sign up → code by SMS → account saved. Until then the sign-up waits in Redis, and only the browser that started it can confirm it. After that, phone number and PIN. PINs are hashed with bcrypt. A forgotten PIN: code by SMS → a one-time token for that browser → new PIN.
 - **Google:** works for an account that imported Google contacts, which stores its `googleEmail`. Google alone can't create an account, because a phone number is required.
 - **Limits** (`utils/rateLimit.ts`, counted in Redis): 5 PINs in 15 minutes and 20 a day, 5 tries per code, 3 codes an hour and 5 a day for each number, and `SMS_PER_DAY` for everyone.
-- Both set `accessToken` (valid 1 day) and `refreshToken` (7 days) as HttpOnly cookies. The refresh token isn't used yet.
+- **Trial:** see below.
+- All of them set `accessToken` (valid 1 day) and `refreshToken` (7 days) as HttpOnly cookies. The refresh token isn't used yet.
 
 `/google/callback` serves both contact import and sign-in. The Redis value behind `state` says which: a user id, or `login`.
+
+### Trying it without an account
+
+`POST /trial` creates a user with four contacts and three chats. `utils/trial.ts` holds the sample people and what they say.
+
+- Trial visitors and sample people are normal rows in `users`, with numbers that start with `+0`. No country code does, so the schemas refuse them for signing up and logging in. `isTrialNumber()` is shared with the frontend.
+- The login cookie carries `trial: true`. Controllers check `res.user.trial` to refuse real users' numbers and Google, and to let the sample person answer over the socket.
+- Limits: 60 trials an hour and 300 a day for all visitors together, 20 messages a minute and 200 a day for each trial, 2,000 characters a message.
+- Trials older than 25 hours are deleted when the server starts and every hour. Logging out deletes one at once.
 
 ## Database
 

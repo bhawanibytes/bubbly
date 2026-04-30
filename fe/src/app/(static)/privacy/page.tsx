@@ -46,6 +46,14 @@ export default function Privacy() {
                     Bubbly could technically read them.
                 </p>
             </Row>
+            <Row title="Trying it without an account">
+                <p>
+                    What you write is saved like any other message, in a trial
+                    only you can open. It stops working after a day and is then
+                    deleted. You can also end it in settings, which deletes it
+                    at once.
+                </p>
+            </Row>
             <Row title="Google contacts">
                 <p>
                     Only if you import them: names and numbers, your Google
@@ -90,7 +98,7 @@ export default function Privacy() {
                 </p>
             </Row>
             <p className="text-soft border-line border-t pt-5 text-[15px]">
-                Last changed on 8 April 2026
+                Last changed on 30 April 2026
             </p>
         </div>
     );

@@ -1,8 +1,10 @@
 import { MessageCirclePlus, Search, Settings, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setActiveMenu } from "@features/dashboard/dashboardSlice";
+import { useIsTrial } from "@features/dashboard/useIsTrial";
 import { useOpenChat } from "@features/chats/useOpenChat";
 import ChatList from "@components/chat/ChatList";
 import { IconButton } from "@components/ui/IconButton";
@@ -19,7 +21,9 @@ export const Sidebar = ({ className = "" }: { className?: string }) => {
     const isSettings = useSelector(
         (state: RootState) => state.dashboard.ActiveMenu === "setting"
     );
-    const newNumber = toPhoneNumber(query);
+    const isTrial = useIsTrial();
+    // a trial can only reach its sample people
+    const newNumber = isTrial ? null : toPhoneNumber(query);
 
     return (
         <aside
@@ -43,8 +47,12 @@ export const Sidebar = ({ className = "" }: { className?: string }) => {
                 <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    aria-label="Search, or enter a phone number"
-                    placeholder="Search or enter a number"
+                    aria-label={
+                        isTrial ? "Search" : "Search, or enter a phone number"
+                    }
+                    placeholder={
+                        isTrial ? "Search" : "Search or enter a number"
+                    }
                     className="placeholder:text-soft h-full min-w-0 flex-1 bg-transparent outline-none"
                 />
                 {query && (
@@ -81,13 +89,26 @@ export const Sidebar = ({ className = "" }: { className?: string }) => {
                             </button>
                         ) : (
                             <p className="text-soft px-2.5 py-2 text-[15px]">
-                                Nothing found. Enter a full 10-digit number to
-                                message someone new.
+                                Nothing found.{" "}
+                                {isTrial
+                                    ? "With an account, you can message any number on Bubbly."
+                                    : "Enter a full 10-digit number to message someone new."}
                             </p>
                         )
                     }
                 />
             </nav>
+            {isTrial && (
+                <p className="text-soft px-2.5 pt-3 pb-1 text-sm">
+                    This is a trial.{" "}
+                    <Link
+                        href="/signup"
+                        className="text-text font-semibold underline underline-offset-4"
+                    >
+                        Create an account
+                    </Link>
+                </p>
+            )}
         </aside>
     );
 };

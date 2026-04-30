@@ -6,7 +6,8 @@ import {
     setActiveMenu,
     type ImportResult,
 } from "@features/dashboard/dashboardSlice";
-import Button from "@components/ui/Button";
+import { useIsTrial } from "@features/dashboard/useIsTrial";
+import Button, { ButtonLink } from "@components/ui/Button";
 import { FormError } from "@components/ui/fields";
 import { formatNumber } from "@/lib/people";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
@@ -41,6 +42,7 @@ const Setting = ({
 export const SettingMainContent = () => {
     const dispatch = useDispatch();
     const theme = useTheme();
+    const isTrial = useIsTrial();
     const [logoutUser, { isLoading, error }] = useLogoutUserMutation();
     const [isLeaving, setIsLeaving] = useState(false);
     const { userNumber, contacts, contactIntegration, importResult } =
@@ -52,8 +54,7 @@ export const SettingMainContent = () => {
         if (result.error) return;
         setIsLeaving(true);
         // a full page load also empties the store
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign("/login");
+        window.location.assign(isTrial ? "/" : "/login");
     };
 
     return (
@@ -70,23 +71,27 @@ export const SettingMainContent = () => {
                     Settings
                 </h1>
                 <div className="mt-8 flex flex-col gap-9">
-                    <Setting title="Contacts">
-                        <p className="text-soft text-pretty">
-                            {!contactIntegration
-                                ? "Import your Google contacts to see names and find who is on Bubbly. It also lets you log in with Google."
-                                : count === 0
-                                  ? "Your Google account has no contacts with a phone number. Add people in Google Contacts, then import again."
-                                  : `${count} ${count === 1 ? "contact" : "contacts"} imported from Google. Import again after you add new people.`}
-                        </p>
-                        <ImportContacts
-                            label={
-                                contactIntegration ? "Import again" : undefined
-                            }
-                        />
-                        <FormError>
-                            {importResult && IMPORT_ERRORS[importResult]}
-                        </FormError>
-                    </Setting>
+                    {!isTrial && (
+                        <Setting title="Contacts">
+                            <p className="text-soft text-pretty">
+                                {!contactIntegration
+                                    ? "Import your Google contacts to see names and find who is on Bubbly. It also lets you log in with Google."
+                                    : count === 0
+                                      ? "Your Google account has no contacts with a phone number. Add people in Google Contacts, then import again."
+                                      : `${count} ${count === 1 ? "contact" : "contacts"} imported from Google. Import again after you add new people.`}
+                            </p>
+                            <ImportContacts
+                                label={
+                                    contactIntegration
+                                        ? "Import again"
+                                        : undefined
+                                }
+                            />
+                            <FormError>
+                                {importResult && IMPORT_ERRORS[importResult]}
+                            </FormError>
+                        </Setting>
+                    )}
                     <Setting title="Appearance">
                         <div
                             role="radiogroup"
@@ -111,19 +116,31 @@ export const SettingMainContent = () => {
                             ))}
                         </div>
                     </Setting>
-                    <Setting title="Account">
-                        <p className="text-soft">
-                            You’re logged in with {formatNumber(userNumber)}.
+                    <Setting title={isTrial ? "Trial" : "Account"}>
+                        <p className="text-soft text-pretty">
+                            {isTrial
+                                ? "The people here are samples and reply automatically. Your messages are deleted after a day, or now if you end the trial."
+                                : `You’re logged in with ${formatNumber(userNumber)}.`}
                         </p>
-                        <Button
-                            variant="quiet"
-                            disabled={isLoading || isLeaving}
-                            onClick={logOut}
-                        >
-                            Log out
-                        </Button>
+                        <div className="flex flex-wrap gap-3">
+                            {isTrial && (
+                                <ButtonLink href="/signup">
+                                    Create an account
+                                </ButtonLink>
+                            )}
+                            <Button
+                                variant="quiet"
+                                disabled={isLoading || isLeaving}
+                                onClick={logOut}
+                            >
+                                {isTrial ? "End trial" : "Log out"}
+                            </Button>
+                        </div>
                         <FormError>
-                            {error && "You’re still logged in. Try again."}
+                            {error &&
+                                (isTrial
+                                    ? "The trial didn’t end. Try again."
+                                    : "You’re still logged in. Try again.")}
                         </FormError>
                     </Setting>
                 </div>

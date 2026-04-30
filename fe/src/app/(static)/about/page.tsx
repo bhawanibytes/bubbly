@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SendDemo from "@components/site/SendDemo";
+import { TryButton } from "@components/site/TryButton";
 import { ButtonLink } from "@components/ui/Button";
 
 export const metadata: Metadata = {
@@ -66,7 +67,7 @@ export default function About() {
                 ))}
             </dl>
             <div className="mt-12 flex flex-wrap items-center gap-3">
-                <ButtonLink href="/signup">Create an account</ButtonLink>
+                <TryButton />
                 <ButtonLink
                     href="https://github.com/bhawanibytes/bubbly"
                     external

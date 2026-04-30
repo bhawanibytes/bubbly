@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## A trial without an account
+
+Signing up needs an Indian phone number and costs an SMS, so most people who open the site couldn't see the app. Now anyone can start a trial: their own temporary account with sample people. It uses the real chats, tables and socket, so it shows the app and not a copy of it.
+
+One shared demo account would have been simpler, but visitors would read each other's messages. A trial can't reach real users, because nobody knows who is behind it.
+
 ## Requests go through the frontend
 
 The site runs on free addresses, `vercel.app` and `onrender.com`. Browsers treat those as different sites and don't share a login cookie between them. `SameSite=None` would allow it, but Safari and private windows block such cookies.

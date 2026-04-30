@@ -2,7 +2,7 @@
 
 Work from the top. When something is done, move it to [status.md](status.md).
 
-## Before going live
+## Before a real launch
 
 1. **Rate limits.** Codes, PINs and SMS are limited for each number, and SMS for everyone together. Add a limit for each visitor, and restrict the allowed countries in Twilio.
 2. **Database migrations.** `ws/drizzle` has no migration for the `contacts` table, so `migrate` alone gives a broken database. `db:push` works. Create the missing migration and choose one method for development and production.
