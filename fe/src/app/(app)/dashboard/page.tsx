@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
@@ -21,7 +20,6 @@ import { MainContent } from "@sections/MainContent";
 import { Sidebar } from "@sections/Sidebar";
 
 export default function Dashboard() {
-    const router = useRouter();
     const dispatch = useDispatch();
     const { data, error, refetch } = useInitialFetchQuery();
     const { isOffline } = useChatSocket(refetch);
@@ -63,8 +61,10 @@ export default function Dashboard() {
     }, [dispatch]);
 
     useEffect(() => {
-        if (isLoggedOut) router.replace("/login");
-    }, [isLoggedOut, router]);
+        // a full page load also empties the store, which remembers this answer and
+        // would send people back to the login page right after logging in
+        if (isLoggedOut) window.location.replace("/login");
+    }, [isLoggedOut]);
 
     // keep the chats on screen when only a later refresh fails
     if (!isLoaded) {
