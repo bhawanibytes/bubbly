@@ -1,5 +1,5 @@
-import { randomInt } from "crypto"
-import { and, eq, inArray, like, notInArray, sql } from "drizzle-orm"
+import { randomUUID } from "crypto"
+import { and, eq, inArray, like, sql } from "drizzle-orm"
 import { db } from "@db/db"
 import logger from "@configs/logger.config"
 import { chatMembers } from "@db/schema/chatMembers"
@@ -12,10 +12,12 @@ import { saveMessage } from "@utils/saveMessage"
 import { sendToUsers } from "@controllers/socket.controllers"
 
 const REPLY_DELAY = 1500
+const TRIAL_DOMAIN = "@trial.invalid" // see isTrialEmail()
 
 interface SamplePerson {
+    id: string
     name: string
-    number: string
+    email: string
     chat: { fromVisitor?: boolean; minutesAgo: number; text: string }[]
     replies: string[] // one after the other, then from the start again
 }
@@ -23,8 +25,9 @@ interface SamplePerson {
 // everyone who tries Bubbly talks to these people, each in chats of their own
 const SAMPLE_PEOPLE: SamplePerson[] = [
     {
+        id: "00000000-0000-4000-8000-000000000001",
         name: "Meera Iyer",
-        number: "+01",
+        email: "meera@sample.invalid",
         chat: [
             { minutesAgo: 9, text: "Are you still coming tonight?" },
             {
@@ -44,8 +47,9 @@ const SAMPLE_PEOPLE: SamplePerson[] = [
         ],
     },
     {
+        id: "00000000-0000-4000-8000-000000000002",
         name: "Kabir Shah",
-        number: "+02",
+        email: "kabir@sample.invalid",
         chat: [
             {
                 minutesAgo: 42,
@@ -59,8 +63,9 @@ const SAMPLE_PEOPLE: SamplePerson[] = [
         ],
     },
     {
+        id: "00000000-0000-4000-8000-000000000003",
         name: "Dev Malhotra",
-        number: "+03",
+        email: "dev@sample.invalid",
         chat: [
             {
                 fromVisitor: true,
@@ -72,8 +77,9 @@ const SAMPLE_PEOPLE: SamplePerson[] = [
         replies: ["Sounds good", "I’ll tell the others", "See you there"],
     },
     {
+        id: "00000000-0000-4000-8000-000000000004",
         name: "Aisha Khan",
-        number: "+04",
+        email: "aisha@sample.invalid",
         chat: [], // only a contact, so a first message can be tried too
         replies: [
             "Hi! That was the first message of a new chat",
@@ -82,10 +88,9 @@ const SAMPLE_PEOPLE: SamplePerson[] = [
         ],
     },
 ]
-const SAMPLE_NUMBERS = SAMPLE_PEOPLE.map(({ number }) => number)
+const SAMPLE_IDS = SAMPLE_PEOPLE.map(({ id }) => id)
 
-export const isSamplePerson = (number: string) =>
-    SAMPLE_NUMBERS.includes(number)
+export const isSamplePerson = (id: string) => SAMPLE_IDS.includes(id)
 
 /** Creates an account with contacts and a few chats. Returns the user's id. */
 export function createTrial() {
@@ -94,42 +99,38 @@ export function createTrial() {
         await tx
             .insert(users)
             .values(
-                SAMPLE_PEOPLE.map(({ name, number }) => ({
+                SAMPLE_PEOPLE.map(({ id, name, email }) => ({
+                    id,
                     name,
-                    phoneNumber: number,
+                    email,
                     pin: "", // matches no PIN
                     isVerified: true,
                 })),
             )
             .onConflictDoNothing()
-        const samples = await tx
-            .select({ id: users.id, number: users.phoneNumber })
-            .from(users)
-            .where(inArray(users.phoneNumber, SAMPLE_NUMBERS))
-        const idOf = new Map(samples.map(({ id, number }) => [number, id]))
 
         const [visitor] = await tx
             .insert(users)
             .values({
                 name: "Visitor",
-                phoneNumber: `+0${randomInt(1e12, 1e13)}`,
+                email: `${randomUUID()}${TRIAL_DOMAIN}`,
                 pin: "",
                 isVerified: true,
             })
             .returning({ id: users.id })
 
         await tx.insert(contacts).values(
-            SAMPLE_PEOPLE.map(({ name, number }) => ({
+            SAMPLE_PEOPLE.map(({ name, email }) => ({
                 userId: visitor.id,
-                contactName: name,
-                contactNumber: number,
-                availableOnPlatform: true,
+                name,
+                emails: [email],
+                numbers: [],
+                source: "file" as const,
             })),
         )
 
-        for (const { number, chat: lines } of SAMPLE_PEOPLE) {
+        for (const { id: sampleId, chat: lines } of SAMPLE_PEOPLE) {
             if (!lines.length) continue
-            const sampleId = idOf.get(number)!
             const [chat] = await tx
                 .insert(chats)
                 .values({ isGroup: false, createdBy: visitor.id })
@@ -155,20 +156,15 @@ export function createTrial() {
 /** Lets the sample person in this chat answer the visitor's newest message. */
 export async function answerVisitor(chatId: string, visitorId: string) {
     try {
-        const [person] = await db
-            .select({ id: users.id, number: users.phoneNumber })
+        const members = await db
+            .select({ id: chatMembers.userId })
             .from(chatMembers)
-            .innerJoin(users, eq(chatMembers.userId, users.id))
-            .where(
-                and(
-                    eq(chatMembers.chatId, chatId),
-                    inArray(users.phoneNumber, SAMPLE_NUMBERS),
-                ),
-            )
+            .where(eq(chatMembers.chatId, chatId))
+        const person = SAMPLE_PEOPLE.find((sample) =>
+            members.some(({ id }) => id === sample.id),
+        )
         if (!person) return
-        const { chat, replies } = SAMPLE_PEOPLE.find(
-            ({ number }) => number === person.number,
-        )!
+        const { chat, replies } = person
         const sent = await db.$count(
             messages,
             and(eq(messages.chatId, chatId), eq(messages.senderId, visitorId)),
@@ -187,10 +183,7 @@ export async function answerVisitor(chatId: string, visitorId: string) {
         )
         sendToUsers([visitorId], {
             type: "message:new",
-            message: {
-                ...message,
-                senderOfThisMessage: { phoneNumber: person.number },
-            },
+            message,
         })
     } catch (error) {
         // the visitor may have ended the trial meanwhile
@@ -232,10 +225,7 @@ async function deleteTrials(ids: string[]) {
     })
 }
 
-const isTrialUser = and(
-    like(users.phoneNumber, "+0%"),
-    notInArray(users.phoneNumber, SAMPLE_NUMBERS),
-)
+const isTrialUser = like(users.email, `%${TRIAL_DOMAIN}`)
 
 export async function deleteTrial(userId: string) {
     const trial = await db

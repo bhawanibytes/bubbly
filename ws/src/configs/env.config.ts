@@ -14,11 +14,10 @@ const envSchema = z.object({
   SLAT_ROUNDS: z.coerce.number<number>(),
   JWT_SECRET: z.string().nonempty(),
 
-  TWILIO_ACCOUNT_SID: z.string().nonempty(),
-  TWILIO_AUTH_TOKEN: z.string().nonempty(),
-  TWILIO_VIRTUAL_NUMBER: z.string().nonempty(),
-
-  SMS_PER_DAY: z.coerce.number<number>().default(50), // for all users together
+  // without a key no email is sent, but signing in with Google still works
+  RESEND_API_KEY: z.string().default(""),
+  EMAIL_FROM: z.string().default("Bubbly <onboarding@resend.dev>"),
+  EMAILS_PER_DAY: z.coerce.number<number>().default(90), // for all users together
 
   GOOGLE_CLIENT_ID: z.string().nonempty(),
   GOOGLE_REDIRECT_URI: z.url(),

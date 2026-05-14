@@ -31,7 +31,8 @@ const generateUsers = () => {
 
   return names.map((name, idx) => ({
     name,
-    phoneNumber: `+91900000000${idx}`, // the login form only accepts +91
+    email: `${name.toLowerCase().replace(" ", ".")}@example.com`,
+    phoneNumber: `+91900000000${idx}`,
     pin: bcrypt.hashSync("1234", env.SLAT_ROUNDS),
     profilePicture: `https://i.pravatar.cc/150?img=${idx + 1}`,
     lastSeen: randomDate(new Date(2024, 0, 1), new Date()),

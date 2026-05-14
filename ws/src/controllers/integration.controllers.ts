@@ -4,13 +4,13 @@ import { UWSReq, UWSRes } from "@/types/type.uws"
 import Response from "@shared/types/response.type"
 import { env } from "@configs/env.config"
 import logger from "@configs/logger.config"
-import { getGoogleEmail, getGoogleTokens } from "@utils/getGoogleTokens"
+import { getGoogleProfile, getGoogleTokens } from "@utils/getGoogleTokens"
 import { db } from "@db/db"
 import { users } from "@db/schema/users"
-import { and, eq, inArray, ne } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import cache from "@configs/cache.config"
 import { listConnection } from "@utils/fetchContacts"
-import { contacts } from "@db/schema/contacts"
+import { saveContacts } from "@utils/contacts"
 import { createAuthCookies } from "@utils/authCookies"
 
 // stored instead of a user id when the user is signing in, not importing contacts
@@ -67,10 +67,10 @@ export async function googleAuth(res: UWSRes, req: UWSReq): Promise<Response> {
     })
 }
 
-// Sign in with a Google account that was linked by importing contacts
+// Sign in with Google, or create an account
 export async function googleLogin(res: UWSRes, req: UWSReq): Promise<Response> {
     return redirectToGoogle(LOGIN, {
-        scope: "openid email",
+        scope: "openid email profile",
         prompt: "select_account",
     })
 }
@@ -78,20 +78,27 @@ export async function googleLogin(res: UWSRes, req: UWSReq): Promise<Response> {
 async function signInWithGoogle(code: string): Promise<Response> {
     try {
         const tokens = await getGoogleTokens({ code })
-        const googleEmail = await getGoogleEmail(tokens.id_token)
-        const [user] = googleEmail
-            ? await db
-                  .select({ id: users.id })
-                  .from(users)
-                  .where(
-                      and(
-                          eq(users.googleEmail, googleEmail),
-                          eq(users.isVerified, true),
-                      ),
-                  )
-            : []
-        // a Bubbly account needs a phone number, so Google alone can't create one
-        if (!user) return redirect("/login?google=not-linked")
+        const profile = await getGoogleProfile(tokens.id_token)
+        if (!profile) return redirect("/login?google=failed")
+        // Google confirmed the address, so no code is needed for a new account.
+        // It has no PIN until the owner chooses one with "Forgot your PIN?"
+        const account = {
+            name: profile.name.slice(0, 255),
+            pin: "",
+            isVerified: true,
+        }
+        await db
+            .insert(users)
+            .values({ email: profile.email, ...account })
+            .onConflictDoUpdate({
+                target: users.email,
+                set: account,
+                setWhere: eq(users.isVerified, false),
+            })
+        const [user] = await db
+            .select({ id: users.id })
+            .from(users)
+            .where(eq(users.email, profile.email))
 
         return redirect("/dashboard", {
             "Set-Cookie": createAuthCookies({ id: user.id }),
@@ -110,66 +117,23 @@ async function importContacts(userId: string, code: string): Promise<Response> {
         if (!tokens.scope?.split(" ").includes(CONTACTS_SCOPE)) {
             return redirect("/dashboard?google=not-allowed")
         }
-        const googleEmail = await getGoogleEmail(tokens.id_token)
         // before the transaction, so a failure here keeps the old contacts
-        const contactRecord = await listConnection({
+        const imported = await listConnection({
             access_token: tokens.access_token!,
             refresh_token: tokens.refresh_token!,
             userId,
         })
 
         await db.transaction(async (tx) => {
-            // a Google account signs in to one Bubbly account, the last one linked
-            if (googleEmail) {
-                await tx
-                    .update(users)
-                    .set({ googleEmail: null })
-                    .where(
-                        and(
-                            eq(users.googleEmail, googleEmail),
-                            ne(users.id, userId),
-                        ),
-                    )
-            }
-            const [user] = await tx
+            await tx
                 .update(users)
                 .set({
-                    googleEmail,
                     googleAccessToken: tokens.access_token,
                     googleAccessExpiry: tokens.expiry_date,
                     googleRefreshToken: tokens.refresh_token,
                 })
                 .where(eq(users.id, userId))
-                .returning({ phoneNumber: users.phoneNumber })
-
-            // many people save their own number
-            delete contactRecord[user.phoneNumber]
-            const numbers = Object.keys(contactRecord)
-
-            // check which contacts are verified users of Bubbly
-            const members = await tx
-                .select({ phoneNumber: users.phoneNumber })
-                .from(users)
-                .where(
-                    and(
-                        inArray(users.phoneNumber, numbers),
-                        eq(users.isVerified, true),
-                    ),
-                )
-            const memberNumbers = new Set(members.map((m) => m.phoneNumber))
-
-            await tx.delete(contacts).where(eq(contacts.userId, userId))
-            // Postgres allows 65,535 values in one query
-            for (let i = 0; i < numbers.length; i += 5000) {
-                await tx.insert(contacts).values(
-                    numbers.slice(i, i + 5000).map((number) => ({
-                        userId,
-                        contactName: contactRecord[number],
-                        contactNumber: number,
-                        availableOnPlatform: memberNumbers.has(number),
-                    })),
-                )
-            }
+            await saveContacts(tx, userId, "google", imported)
         })
         return redirect("/dashboard?google=imported")
     } catch (error) {

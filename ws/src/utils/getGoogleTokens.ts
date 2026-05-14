@@ -31,15 +31,16 @@ export const getGoogleTokens = async ({ code }: { code: string }) => {
     return payload
 }
 
-// the verified email of the Google account an id token belongs to
-export const getGoogleEmail = async (idToken?: string | null) => {
+// who the Google account of an id token belongs to
+export const getGoogleProfile = async (idToken?: string | null) => {
     if (!idToken) return null
     const ticket = await client.verifyIdToken({
         idToken,
         audience: env.GOOGLE_CLIENT_ID,
     })
-    const payload = ticket.getPayload()
-    return payload?.email_verified ? (payload.email ?? null) : null
+    const { email, email_verified, name } = ticket.getPayload() ?? {}
+    if (!email || !email_verified) return null
+    return { email: email.toLowerCase(), name: name || email.split("@")[0] }
 }
 
 // {

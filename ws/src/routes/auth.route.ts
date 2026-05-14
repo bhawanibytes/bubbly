@@ -2,9 +2,11 @@ import {
     forgetPin,
     login,
     logout,
+    requestLoginLink,
     setPin,
     signup,
     socketTicket,
+    useLoginLink,
     verifyForgetPin,
     verifySignup,
 } from "@controllers/auth.controllers"
@@ -18,6 +20,8 @@ export default function registerAuthRoutes(app: AppType) {
     app.post("/signup", asyncJsonCorsMiddleware(signup))
     app.post("/verify-signup", asyncJsonCorsMiddleware(verifySignup))
     app.post("/login", asyncJsonCorsMiddleware(login))
+    app.post("/login-link", asyncJsonCorsMiddleware(requestLoginLink))
+    app.post("/use-login-link", asyncJsonCorsMiddleware(useLoginLink))
     app.post("/trial", asyncCorsMiddlewareWrapper(startTrial))
     app.post("/logout", asyncCorsMiddlewareWrapper(logout))
     app.get(

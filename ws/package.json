@@ -14,8 +14,7 @@
     "migrate": "drizzle-kit migrate",
     "dbpush": "drizzle-kit push",
     "studio": "drizzle-kit studio",
-    "seed": "tsx seed.ts",
-    "people": "tsx src/utils/fetchContacts.ts"
+    "seed": "tsx seed.ts"
   },
   "keywords": [],
   "author": "",
@@ -32,7 +31,6 @@
     "postgres": "^3.4.11",
     "redis": "^5.12.5",
     "shared-types": "workspace:*",
-    "twilio": "^5.13.1",
     "uWebSockets.js": "github:uNetworking/uWebSockets.js#v20.70.0",
     "winston": "^3.19.0",
     "zod": "^4.6.7"

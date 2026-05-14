@@ -14,10 +14,15 @@ const PIN_LIMITS: Limit[] = [
     [20, DAY],
 ]
 const CODE_LIMITS: Limit[] = [[5, 10 * MINUTE]]
-// every SMS costs money
-const SMS_LIMITS: Limit[] = [
+// nobody should get many emails because someone else types their address
+const EMAIL_LIMITS: Limit[] = [
     [3, HOUR],
     [5, DAY],
+]
+// enough to look for friends, too few to find out who owns a list of numbers
+const SEARCH_LIMITS: Limit[] = [
+    [20, 10 * MINUTE],
+    [100, DAY],
 ]
 
 // anyone can start a trial, so these keep the database from filling up
@@ -74,30 +79,37 @@ const refuseFor = (seconds: number) =>
     refuse(`Too many tries. Wait ${waitText(seconds)}, then try again.`)
 
 /** Call before comparing a PIN. Returns the answer to send when there were too many tries. */
-export async function limitPin(number: string) {
-    const wait = await countTry(`pin:${number}`, PIN_LIMITS)
+export async function limitPin(email: string) {
+    const wait = await countTry(`pin:${email}`, PIN_LIMITS)
     return wait ? refuseFor(wait) : null
 }
-export const pinWasRight = (number: string) =>
-    forget(`pin:${number}`, PIN_LIMITS)
+export const pinWasRight = (email: string) => forget(`pin:${email}`, PIN_LIMITS)
 
 /** Call before comparing a one-time code. */
-export async function limitCode(purpose: string, number: string) {
-    const wait = await countTry(`code:${purpose}:${number}`, CODE_LIMITS)
+export async function limitCode(purpose: string, email: string) {
+    const wait = await countTry(`code:${purpose}:${email}`, CODE_LIMITS)
     return wait ? refuseFor(wait) : null
 }
 
-/** Call before sending a one-time code by SMS. */
-export async function limitSms(purpose: string, number: string) {
-    const wait = await countTry(`sms:${number}`, SMS_LIMITS)
+/** Call before sending a code or a login link by email. */
+export async function limitEmails(purpose: string, email: string) {
+    const wait = await countTry(`email:${email}`, EMAIL_LIMITS)
     if (wait) return refuseFor(wait)
-    // whatever numbers a script comes up with, a day has a fixed maximum price
-    if (await countTry("sms", [[env.SMS_PER_DAY, DAY]])) {
-        return refuse("Bubbly can’t send more codes today. Try again tomorrow.")
+    // the email service allows a fixed number a day
+    if (await countTry("email", [[env.EMAILS_PER_DAY, DAY]])) {
+        return refuse(
+            "Bubbly can’t send more emails today. Use “Continue with Google”, or try again tomorrow.",
+        )
     }
     // a new code gets new tries
-    await forget(`code:${purpose}:${number}`, CODE_LIMITS)
+    await forget(`code:${purpose}:${email}`, CODE_LIMITS)
     return null
+}
+
+/** Call before looking someone up by email address or number. */
+export async function limitSearch(userId: string) {
+    const wait = await countTry(`search:${userId}`, SEARCH_LIMITS)
+    return wait ? refuseFor(wait) : null
 }
 
 /** Call before creating a trial account. Counts all visitors together. */
