@@ -10,7 +10,9 @@ import { chats } from "@db/schema/chats"
 import { users } from "@db/schema/users"
 import { chatMembers } from "@db/schema/chatMembers"
 import logger from "@configs/logger.config"
-import { contacts } from "@db/schema/contacts"
+import { getContacts } from "@utils/contacts"
+import { PERSON } from "@utils/getChatForUser"
+import { clearAuthCookies } from "@utils/authCookies"
 import { saveMessage } from "@utils/saveMessage"
 import { answerVisitor } from "@utils/trial"
 import { z } from "zod"
@@ -42,13 +44,6 @@ export async function fetchAllChatsAndMessages(
                 where: inArray(chats.id, arrOfChat),
                 with: {
                     allMessagesOfThisChat: {
-                        with: {
-                            senderOfThisMessage: {
-                                columns: {
-                                    phoneNumber: true,
-                                },
-                            },
-                        },
                         orderBy: (messages, { asc }) => [
                             asc(messages.createdAt),
                         ],
@@ -57,9 +52,7 @@ export async function fetchAllChatsAndMessages(
                         where: ne(chatMembers.userId, userId),
                         with: {
                             userToWhichThisMembershipBelongTo: {
-                                columns: {
-                                    phoneNumber: true,
-                                },
+                                columns: PERSON,
                             },
                         },
                     },
@@ -70,71 +63,35 @@ export async function fetchAllChatsAndMessages(
                 ],
             })
 
-            // fetch Contacts in a Array
-            const contactRecordsArray = await tx.query.contacts.findMany({
-                where: eq(contacts.userId, userId),
-                columns: {
-                    contactName: true,
-                    contactNumber: true,
-                    availableOnPlatform: true,
-                },
-            })
-
-            interface contactRecords {
-                contactMap: Record<string, string>
-                availabilityMap: Record<string, boolean>
-            }
-
-            let contactRecords: contactRecords = {
-                contactMap: {},
-                availabilityMap: {},
-            }
-
-            contactRecordsArray.forEach((c) => {
-                contactRecords.contactMap[c.contactNumber] = c.contactName
-                contactRecords.availabilityMap[c.contactNumber] =
-                    c.availableOnPlatform
-            })
-
-            const userDetails = await tx.query.users.findFirst({
+            const user = await tx.query.users.findFirst({
                 where: eq(users.id, userId),
                 columns: {
-                    googleAccessToken: true,
-                    googleRefreshToken: true,
+                    ...PERSON,
                     phoneNumber: true,
+                    googleRefreshToken: true,
                 },
             })
-
-            if (
-                !userDetails ||
-                !userDetails.googleAccessToken ||
-                !userDetails.googleRefreshToken
-            ) {
-                return {
-                    messageRecords,
-                    contactRecords,
-                    contactIntergration: false,
-                    phoneNumber: userDetails?.phoneNumber,
-                }
-            }
-            return {
-                messageRecords,
-                contactRecords,
-                contactIntergration: true,
-                phoneNumber: userDetails.phoneNumber,
-            }
+            return { messageRecords, user }
         })
+        if (!dbQuery.user) {
+            return {
+                success: false,
+                status: "401 Unauthorized",
+                message: "This account doesn't exist any more",
+                headers: { "Set-Cookie": clearAuthCookies() },
+            }
+        }
+        const { googleRefreshToken, ...me } = dbQuery.user
 
         return {
             success: true,
             status: "200 OK",
             message: "Here is your all messages of this chat and contacts",
             data: {
-                userId,
-                userNumber: dbQuery.phoneNumber,
-                contactIntergration: dbQuery.contactIntergration,
+                me,
+                contactIntergration: Boolean(googleRefreshToken),
                 chatList: dbQuery.messageRecords,
-                contactRecords: dbQuery.contactRecords,
+                contacts: await getContacts(userId),
             },
         }
     } catch (error) {
@@ -174,14 +131,8 @@ export async function sendDM(
         const members = await db.query.chatMembers.findMany({
             where: eq(chatMembers.chatId, chatId),
             columns: { userId: true },
-            with: {
-                userToWhichThisMembershipBelongTo: {
-                    columns: { phoneNumber: true },
-                },
-            },
         })
-        const sender = members.find((member) => member.userId === senderId)
-        if (!sender) {
+        if (!members.some((member) => member.userId === senderId)) {
             return {
                 success: false,
                 status: "400 Bad Request",
@@ -189,19 +140,16 @@ export async function sendDM(
             }
         }
 
-        const message = {
-            ...(await db.transaction((tx) =>
-                saveMessage(tx, {
-                    id,
-                    chatId,
-                    senderId,
-                    content,
-                    messageType,
-                    replyTo,
-                }),
-            )),
-            senderOfThisMessage: sender.userToWhichThisMembershipBelongTo,
-        }
+        const message = await db.transaction((tx) =>
+            saveMessage(tx, {
+                id,
+                chatId,
+                senderId,
+                content,
+                messageType,
+                replyTo,
+            }),
+        )
 
         // show it on every member's open tabs, including the sender's other tabs
         sendToUsers(

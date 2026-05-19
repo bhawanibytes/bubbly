@@ -1,7 +1,5 @@
-interface contactRecords {
-  contactMap: Record<string, string>;
-  availabilityMap: Record<string, boolean>;
-}
+import type { Contact } from "./contact.type";
+import type { Me, Person } from "./user.type";
 
 export type MessageTableSelect = {
   id: string;
@@ -30,8 +28,7 @@ export interface fetchAllChatsAndMessages {
   status: string;
   message: string;
   data: {
-    userId: string;
-    userNumber: string;
+    me: Me;
     contactIntergration: boolean;
     chatList: {
       id: string;
@@ -51,7 +48,7 @@ export interface fetchAllChatsAndMessages {
         chatId: string;
         userId: string;
         role: string;
-        userToWhichThisMembershipBelongTo: { phoneNumber: string };
+        userToWhichThisMembershipBelongTo: Person;
       }[];
       allMessagesOfThisChat: {
         id: string;
@@ -62,10 +59,9 @@ export interface fetchAllChatsAndMessages {
         content: string;
         messageType: "text" | "image" | "video" | "voice" | "doc";
         replyTo: string | null;
-        senderOfThisMessage: { phoneNumber: string };
       }[];
     }[];
-    contactRecords: contactRecords;
+    contacts: Contact[];
   };
 }
 // x DocumentFragment()
@@ -82,6 +78,5 @@ export interface SendDmResponse {
     content: string;
     messageType: "text" | "image" | "video" | "voice" | "doc";
     replyTo: string | null;
-    senderOfThisMessage: { phoneNumber: string };
   };
 }

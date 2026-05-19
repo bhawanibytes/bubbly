@@ -1,3 +1,5 @@
+import type { Person } from "./user.type";
+
 export interface CreateDmChatResponse {
   success: boolean;
   status: string;
@@ -20,7 +22,7 @@ export interface CreateDmChatResponse {
       chatId: string;
       userId: string;
       role: string;
-      userToWhichThisMembershipBelongTo: { phoneNumber: string };
+      userToWhichThisMembershipBelongTo: Person;
     }[];
     allMessagesOfThisChat: {
       id: string;
@@ -31,7 +33,6 @@ export interface CreateDmChatResponse {
       content: string;
       messageType: "text" | "image" | "video" | "voice" | "doc";
       replyTo: string | null;
-      senderOfThisMessage: { phoneNumber: string };
     }[];
   };
 }

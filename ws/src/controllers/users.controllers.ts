@@ -1,81 +1,63 @@
+import { and, eq, ne } from "drizzle-orm"
 import { UWSReq, UWSRes } from "@/types/type.uws"
-import logger from "@configs/logger.config"
 import { db } from "@db/db"
 import { users } from "@db/schema/users"
-import { UserExistsBody } from "@shared/types/body/user.type"
+import { FindPeopleBody, FindPeopleSchema } from "@shared/types/body/user.type"
 import Response from "@shared/types/response.type"
-import { and, eq } from "drizzle-orm"
 import { notInTrial } from "@controllers/trial.controllers"
-import { isSamplePerson } from "@utils/trial"
-
-// getUserProfile (fetch user info)
+import { hideEmail } from "@utils/hideEmail"
+import { limitSearch } from "@utils/rateLimit"
 
 // updateUserProfile (name, avatar, status, bio)
-
-// searchUsers (for finding contacts)
 
 // setOnlineStatus (online/offline/last seen)
 
 // block/unblockUser
 
-// user exists on bubbly
-export async function userExists(
+/** Who uses this email address or number? A number can belong to several accounts. */
+export async function findPeople(
     res: UWSRes,
     req: UWSReq,
-    body: UserExistsBody,
+    body: FindPeopleBody,
 ): Promise<Response> {
-    // sender id from JWT for caching and rate limiting purpose
-    const senderId = res.user.id
-    const { userNumber } = body
-
-    //ensure minimum required parameters, senderId, userNumber received correctly
-    if (!senderId || !userNumber) {
+    if (res.user.trial) return notInTrial()
+    const validated = FindPeopleSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "All arg required",
+            message: "Validation failed",
+            error: validated.error.format(),
         }
     }
+    const { address } = validated.data
+    const refused = await limitSearch(res.user.id)
+    if (refused) return refused
 
-    if (res.user.trial && !isSamplePerson(userNumber)) return notInTrial()
+    const isEmail = address.includes("@")
+    const found = await db
+        .select({ id: users.id, name: users.name, email: users.email })
+        .from(users)
+        .where(
+            and(
+                eq(isEmail ? users.email : users.phoneNumber, address),
+                eq(users.isVerified, true),
+                ne(users.id, res.user.id),
+            ),
+        )
+        .limit(5)
 
-    try {
-        let [userDetails] = await db
-            .select({ id: users.id })
-            .from(users)
-            .where(
-                and(
-                    eq(users.phoneNumber, userNumber),
-                    eq(users.isVerified, true),
-                ),
-            )
-
-        // return availability false if user not available
-        if (!userDetails) {
-            return {
-                success: true,
-                status: "200 OK",
-                message: "User is not available on Bubbly",
-                data: {
-                    available: false,
-                },
-            }
-        }
-
-        return {
-            success: true,
-            status: "200 OK",
-            message: "User is available on Bubbly",
-            data: {
-                available: true,
-            },
-        }
-    } catch (error) {
-        logger.error(`handler crashed with the error:`, error)
-        return {
-            success: false,
-            status: "500 Internal Server Error",
-            message: "Something Went Wrong",
-        }
+    return {
+        success: true,
+        status: "200 OK",
+        message: "People with this address",
+        data: {
+            people: isEmail
+                ? found
+                : found.map((person) => ({
+                      ...person,
+                      email: hideEmail(person.email),
+                  })),
+        },
     }
 }

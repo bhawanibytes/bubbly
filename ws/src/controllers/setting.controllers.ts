@@ -10,6 +10,37 @@ import { users } from "@db/schema/users"
 import Response from "@shared/types/response.type"
 import { and, eq } from "drizzle-orm"
 import { oAuth2Endpoint } from "@utils/googleApiClient"
+import { notInTrial } from "@controllers/trial.controllers"
+import { SetNumberBody, SetNumberSchema } from "@shared/types/body/user.type"
+
+// A number is not confirmed. It only helps people who know it to find this account
+export async function setNumber(
+    res: UWSRes,
+    req: UWSReq,
+    body: SetNumberBody,
+): Promise<Response> {
+    if (res.user.trial) return notInTrial()
+    const validated = SetNumberSchema.safeParse(body)
+    if (!validated.success) {
+        return {
+            success: false,
+            status: "400 Bad Request",
+            message: "Validation failed",
+            error: validated.error.format(),
+        }
+    }
+    const { number } = validated.data
+    await db
+        .update(users)
+        .set({ phoneNumber: number })
+        .where(eq(users.id, res.user.id))
+    return {
+        success: true,
+        status: "200 OK",
+        message: number ? "Number saved" : "Number removed",
+        data: { number },
+    }
+}
 
 // Contact Integration Details
 export async function contactIntegrationDetails(
@@ -42,7 +73,7 @@ export async function contactIntegrationDetails(
         const oauth2 = oAuth2Endpoint(
             usersDetail.googleAccessToken,
             usersDetail.googleRefreshToken,
-            usersDetail.phoneNumber,
+            usersDetail.id,
         )
         const data = await oauth2.userinfo.get()
 
@@ -51,7 +82,6 @@ export async function contactIntegrationDetails(
             status: "200 OK",
             message: "Contact records fetched successfully",
             data: {
-                
                 userProfileDetailsFromGoogle: data.data,
             },
         }

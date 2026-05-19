@@ -11,6 +11,7 @@ import { saveMessage } from "@utils/saveMessage"
 import { getChatForUser } from "@utils/getChatForUser"
 import { sendToUsers } from "@controllers/socket.controllers"
 import { notInTrial, refuseTrialMessage } from "@controllers/trial.controllers"
+import { z } from "zod"
 import { answerVisitor, isSamplePerson } from "@utils/trial"
 
 // createChat (1-to-1 or group)
@@ -31,9 +32,8 @@ export async function createDmChat(
 ): Promise<Response> {
     const senderId = res.user.id
     // Todo: message type should be manually checked
-    const { receiverNumber, messageContent, messageType, replyTo } = body
-    //ensure both from and receiverNumber received correctly
-    if (!senderId || !receiverNumber || !messageContent) {
+    const { receiverId, messageContent, messageType, replyTo } = body
+    if (!z.uuid().safeParse(receiverId).success || !messageContent) {
         return {
             success: false,
             status: "400 Bad Request",
@@ -42,7 +42,7 @@ export async function createDmChat(
     }
     try {
         if (res.user.trial) {
-            if (!isSamplePerson(receiverNumber)) return notInTrial()
+            if (!isSamplePerson(receiverId)) return notInTrial()
             const refused = await refuseTrialMessage(senderId, messageContent)
             if (refused) return refused
         }
@@ -50,12 +50,7 @@ export async function createDmChat(
         const [receiver] = await db
             .select()
             .from(users)
-            .where(
-                and(
-                    eq(users.phoneNumber, receiverNumber),
-                    eq(users.isVerified, true),
-                ),
-            )
+            .where(and(eq(users.id, receiverId), eq(users.isVerified, true)))
         // return if receiver not available on platform
         if (!receiver) {
             return {

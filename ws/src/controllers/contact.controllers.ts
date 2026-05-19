@@ -1,52 +1,36 @@
-// syncContacts (phone-based apps like WhatsApp)
-// addContact / removeContact
-// getContactList
-
 import { UWSReq, UWSRes } from "@/types/type.uws"
 import { db } from "@db/db"
-import { users } from "@db/schema/users"
+import {
+    ImportContactsBody,
+    ImportContactsSchema,
+} from "@shared/types/body/contact.type"
 import Response from "@shared/types/response.type"
-import { listConnection } from "@utils/fetchContacts"
-import { and, eq } from "drizzle-orm"
+import { notInTrial } from "@controllers/trial.controllers"
+import { getContacts, saveContacts } from "@utils/contacts"
 
-// getContactRecords
-export async function getContactRecords(
+// the browser reads the file and sends only names, email addresses and numbers
+export async function importContactFile(
     res: UWSRes,
     req: UWSReq,
+    body: ImportContactsBody,
 ): Promise<Response> {
-    if (!res.user.id) {
+    if (res.user.trial) return notInTrial()
+    const validated = ImportContactsSchema.safeParse(body)
+    if (!validated.success) {
         return {
             success: false,
             status: "400 Bad Request",
-            message: "Invalid Session",
+            message: "Validation failed",
         }
     }
-
-    const [usersDetail] = await db
-        .select()
-        .from(users)
-        .where(and(eq(users.id, res.user.id), eq(users.isVerified, true)))
-
-    if (!usersDetail.googleAccessToken || !usersDetail.googleRefreshToken) {
-        return {
-            success: false,
-            status: "400 Bad Request",
-            message: "link your google to fetch contacts",
-        }
-    }
-
-    const contactRecord = await listConnection({
-        access_token: usersDetail.googleAccessToken,
-        refresh_token: usersDetail.googleRefreshToken,
-        userId: usersDetail.id,
-    })
-
+    const userId = res.user.id
+    await db.transaction((tx) =>
+        saveContacts(tx, userId, "file", validated.data.contacts),
+    )
     return {
         success: true,
-        status: "200 OK",
-        message: "Contact records fetched successfully",
-        data: {
-            contactRecord,
-        },
+        status: "201 Created",
+        message: "Contacts imported",
+        data: { contacts: await getContacts(userId) },
     }
 }

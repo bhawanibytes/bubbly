@@ -1,5 +1,5 @@
 export interface CreateDmChatBody {
-  receiverNumber: string;
+  receiverId: string;
   messageContent: string;
   messageType: MessageEnum;
   replyTo: null | string;
