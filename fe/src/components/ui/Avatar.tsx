@@ -1,7 +1,7 @@
 import { initials, personStyle } from "@/lib/people";
 
 interface AvatarProps {
-    id: string; // phone number or chat id, decides the colour
+    id: string; // user or chat id, decides the colour
     name: string;
 }
 

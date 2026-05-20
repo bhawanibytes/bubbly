@@ -22,21 +22,16 @@ export const TextField = ({
     </Field>
 );
 
-export const PhoneField = (input: ComponentProps<"input">) => (
-    <Field label="Phone number">
-        <span className="text-soft">+91</span>
-        <DigitsInput
-            type="tel"
-            autoComplete="tel-national"
-            placeholder="98765 43210"
-            pattern="[0-9]{10}"
-            title="10 digits, without +91"
-            maxLength={10}
-            required
-            {...input}
-            className={INPUT}
-        />
-    </Field>
+export const EmailField = (input: ComponentProps<"input">) => (
+    <TextField
+        label="Email address"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        maxLength={254}
+        required
+        {...input}
+    />
 );
 
 interface CodeFieldProps extends ComponentProps<"input"> {

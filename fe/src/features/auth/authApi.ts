@@ -4,8 +4,10 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 import {
     ForgetPinBody,
     LoginBody,
+    LoginLinkBody,
     SetPinBody,
     SignupBody,
+    UseLoginLinkBody,
     VerifyForgetPinBody,
     VerifySignupBody,
 } from "@shared/types/body/auth.type";
@@ -35,6 +37,13 @@ export const authApi = createApi({
                 body: data,
             }),
         }),
+        requestLoginLink: builder.mutation<Response, LoginLinkBody>({
+            query: (body) => ({ url: "/login-link", method: "POST", body }),
+        }),
+        // "use" at the start would make its hook useUse...
+        openLoginLink: builder.mutation<Response, UseLoginLinkBody>({
+            query: (body) => ({ url: "/use-login-link", method: "POST", body }),
+        }),
         requestPinCode: builder.mutation<Response, ForgetPinBody>({
             query: (body) => ({ url: "/forget-pin", method: "POST", body }),
         }),
@@ -58,6 +67,8 @@ export const {
     useRegisterMutation,
     useVerifyUserMutation,
     useLoginUserMutation,
+    useRequestLoginLinkMutation,
+    useOpenLoginLinkMutation,
     useRequestPinCodeMutation,
     useVerifyPinCodeMutation,
     useSetPinMutation,

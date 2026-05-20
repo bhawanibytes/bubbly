@@ -7,13 +7,12 @@ import { useVerifyUserMutation } from "@features/auth/authApi";
 import { backToSignup } from "@features/auth/authSlice";
 import Button from "@components/ui/Button";
 import { CodeField, FormError } from "@components/ui/fields";
-import { formatNumber } from "@/lib/people";
 import { errorText } from "./errors";
 
 export const OtpForm = () => {
     const router = useRouter();
     const dispatch = useDispatch();
-    const { number, token } = useSelector((state: RootState) => state.auth);
+    const { email, token } = useSelector((state: RootState) => state.auth);
     const [verifyUser, { isLoading, isSuccess, error }] =
         useVerifyUserMutation();
     const { register, handleSubmit, resetField, setFocus } =
@@ -22,7 +21,7 @@ export const OtpForm = () => {
 
     // a correct code also logs in
     const onSubmit: SubmitHandler<VerifySignupBody> = async ({ otp }) => {
-        const result = await verifyUser({ number, otp, token });
+        const result = await verifyUser({ email, otp, token });
         if (result.data) return router.push("/dashboard");
         // ready for another try
         resetField("otp");
@@ -33,10 +32,8 @@ export const OtpForm = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             <p className="leading-relaxed">
                 We sent a 6-digit code to{" "}
-                <strong className="whitespace-nowrap">
-                    {formatNumber(number)}
-                </strong>
-                . It works for 10 minutes.
+                <strong className="wrap-anywhere">{email}</strong>. It works for
+                10 minutes. If it’s missing, look in your spam folder.
             </p>
             <CodeField
                 label="Code"
@@ -48,7 +45,7 @@ export const OtpForm = () => {
             <FormError>
                 {error &&
                     errorText(error, {
-                        401: "That code isn’t right. Check the message and try again.",
+                        401: "That code isn’t right. Check the email and try again.",
                         404: "That code has expired. Go back to get a new one.",
                     })}
             </FormError>

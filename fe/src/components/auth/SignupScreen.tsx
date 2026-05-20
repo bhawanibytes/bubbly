@@ -16,7 +16,7 @@ export default function SignupScreen() {
     ) : (
         <AuthScreen
             title="Create your account"
-            subtitle="All you need is your phone number."
+            subtitle="With Google, or with your email address."
         >
             <SignupForm />
         </AuthScreen>
