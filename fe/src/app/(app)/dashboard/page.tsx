@@ -8,7 +8,7 @@ import { useChatSocket } from "@features/chats/useChatSocket";
 import { useInitialFetchQuery } from "@features/dashboard/dashboardApi";
 import {
     setContacts,
-    setUserNumber,
+    setMe,
     showImportResult,
     updateContactIntegration,
     type ImportResult,
@@ -24,30 +24,29 @@ export default function Dashboard() {
     const { data, error, refetch } = useInitialFetchQuery();
     const { isOffline } = useChatSocket(refetch);
     const isLoaded = useSelector(
-        (state: RootState) => state.dashboard.userNumber !== ""
+        (state: RootState) => state.dashboard.me !== null
     );
     // phones show the list, or what was opened from it
     const isPaneOpen = useSelector(
         ({ chat, dashboard }: RootState) =>
             dashboard.ActiveMenu === "setting" ||
             chat.selectedChatId !== "" ||
-            dashboard.activeContact !== ""
+            dashboard.activePerson !== null
     );
     const isLoggedOut = !!error && "status" in error && error.status === 401;
 
     // Update the dashboard state when data is fetched
     useEffect(() => {
         if (!data) return;
-        const { chatList, contactIntergration, contactRecords, userNumber } =
-            data.data;
+        const { chatList, contactIntergration, contacts, me } = data.data;
         dispatch(setChatList({ chatList }));
         dispatch(
             updateContactIntegration({
                 contactIntegrationStatus: contactIntergration,
             })
         );
-        dispatch(setContacts({ contactRecord: contactRecords.contactMap }));
-        dispatch(setUserNumber({ userNumber }));
+        dispatch(setContacts(contacts));
+        dispatch(setMe(me));
     }, [data, dispatch]);
 
     // back from importing contacts

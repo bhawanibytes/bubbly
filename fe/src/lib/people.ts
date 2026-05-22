@@ -1,12 +1,15 @@
 import type { CSSProperties } from "react";
+import type { Contact } from "@shared/types/response/contact.type";
+import type { Person } from "@shared/types/response/user.type";
 import type { Chat } from "@shared/types/socket.type";
-import { isTrialNumber } from "@shared/types/trial";
+import { toFullNumber } from "@shared/phone";
+import { isTrialEmail } from "@shared/types/trial";
 
 const HUES = [205, 28, 150, 330, 265, 50];
 
 // the same person always gets the same colour
 export function personStyle(key: string): CSSProperties {
-    let hash = 0x811c9dc5; // FNV-1a, spreads similar phone numbers well
+    let hash = 0x811c9dc5; // FNV-1a, spreads similar keys well
     for (const char of key) {
         hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
     }
@@ -15,10 +18,10 @@ export function personStyle(key: string): CSSProperties {
 }
 
 // +919000000001 -> +91 90000 00001, and sample people show what they are
-export const formatNumber = (number: string) =>
-    isTrialNumber(number)
+export const formatAddress = (address: string) =>
+    isTrialEmail(address)
         ? "Replies automatically"
-        : number.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
+        : address.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
 
 export function initials(name: string) {
     const words = name.match(/\p{L}+/gu);
@@ -29,21 +32,44 @@ export function initials(name: string) {
         .join("");
 }
 
-// the other person in a one-to-one chat
-export const phoneNumberOf = (chat: Chat) =>
+/** The name in your contacts, or the one they chose. */
+export const nameOf = (person: Person, names: Record<string, string>) =>
+    names[person.id] ?? person.name;
+
+/** The other person in a one-to-one chat. */
+export const personIn = (chat: Chat) =>
     chat.isGroup
-        ? ""
-        : (chat.membersOfThisChat[0]?.userToWhichThisMembershipBelongTo
-              .phoneNumber ?? "");
+        ? undefined
+        : chat.membersOfThisChat[0]?.userToWhichThisMembershipBelongTo;
 
-export const nameOf = (
-    phoneNumber: string,
-    contacts: Record<string, string> | null
-) => contacts?.[phoneNumber] ?? formatNumber(phoneNumber);
+/** Someone you open without having a chat yet. */
+export interface OpenPerson {
+    key: string; // decides the colour
+    id: string; // empty when they aren't on Bubbly
+    name: string;
+    detail: string;
+    address: string; // where to send an invite
+}
 
-// what was typed in the search box, as a full number if it is one
-export function toPhoneNumber(text: string) {
-    const compact = text.replace(/[\s()-]/g, "");
-    const match = compact.match(/^(?:\+?91)?([6-9]\d{9})$/);
-    return match ? `+91${match[1]}` : null;
+export const openPerson = (person: Person): OpenPerson => ({
+    key: person.id,
+    id: person.id,
+    name: person.name,
+    detail: person.email,
+    address: person.email,
+});
+
+export function openContact(contact: Contact): OpenPerson {
+    const { name, account, emails, numbers } = contact;
+    const address = emails[0] ?? numbers[0];
+    return account
+        ? { ...openPerson(account), name }
+        : { key: address, id: "", name, detail: address, address };
+}
+
+// what was typed in the search box, if it is a full email address or number
+export function toAddress(text: string) {
+    const trimmed = text.trim().toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(trimmed)) return trimmed;
+    return toFullNumber(trimmed);
 }

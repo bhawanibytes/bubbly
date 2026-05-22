@@ -11,21 +11,21 @@ import { SendButton } from "./SendButton";
 
 export interface MessageComposerProps {
     chatId: string; // empty until the first message creates the chat
-    phoneNumber: string;
+    personId: string;
     name: string;
     onSend: (content: string) => void;
 }
 
 export default function MessageComposer({
     chatId,
-    phoneNumber,
+    personId,
     name,
     onSend,
 }: MessageComposerProps) {
     const dispatch = useDispatch();
     const [createDmChat, { isLoading: isCreating }] = useCreateDmChatMutation();
     const [hasFailed, setHasFailed] = useState(false);
-    const key = chatId || phoneNumber;
+    const key = chatId || personId;
     const draft = useSelector(
         (state: RootState) => state.chat.drafts[key] ?? ""
     );
@@ -41,7 +41,7 @@ export default function MessageComposer({
                 //@ts-expect-error Todo: Message types should be dynamically managed
                 messageType: "text" as const,
                 replyTo: null,
-                receiverNumber: phoneNumber,
+                receiverId: personId,
             }).unwrap();
             dispatch(addNewChat({ newchat }));
             dispatch(setSelectedChat({ chatId: newchat.id }));

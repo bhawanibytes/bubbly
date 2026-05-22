@@ -4,8 +4,9 @@ import { RootState } from "@/redux/store";
 import type { PendingMessage } from "@features/chats/chatSlice";
 import { useOpenChat } from "@features/chats/useOpenChat";
 import { useSendMessage } from "@features/chats/useSendMessage";
+import type { Person } from "@shared/types/response/user.type";
 import { Avatar } from "@components/ui/Avatar";
-import { formatNumber, nameOf } from "@/lib/people";
+import { formatAddress, nameOf } from "@/lib/people";
 import { dayLabel } from "@/lib/time";
 import { BackButton } from "./BackButton";
 import MessageBubble from "./MessageBubble";
@@ -13,20 +14,18 @@ import MessageComposer from "./MessageComposer";
 
 const GROUP_GAP = 5 * 60 * 1000;
 
-const senderOf = (message?: PendingMessage) =>
-    message?.senderOfThisMessage.phoneNumber;
-
 // messages one person sends within minutes of each other are drawn together
 const belongTogether = (a?: PendingMessage, b?: PendingMessage) =>
     !!a &&
     !!b &&
-    senderOf(a) === senderOf(b) &&
+    a.senderId === b.senderId &&
     dayLabel(a.createdAt) === dayLabel(b.createdAt) &&
     Math.abs(+new Date(b.createdAt) - +new Date(a.createdAt)) < GROUP_GAP;
 
 export interface ChatWindowProps {
     chatId: string; // empty until the first message creates the chat
-    phoneNumber: string; // empty for groups
+    personId: string; // empty for groups
+    members?: Person[]; // of a group, without you
     messages: PendingMessage[];
     name: string;
     detail: string;
@@ -34,14 +33,13 @@ export interface ChatWindowProps {
 
 export default function ChatWindow({
     chatId,
-    phoneNumber,
+    personId,
+    members,
     messages,
     name,
     detail,
 }: ChatWindowProps) {
-    const { contacts, userNumber } = useSelector(
-        (state: RootState) => state.dashboard
-    );
+    const { me, names } = useSelector((state: RootState) => state.dashboard);
     const openChat = useOpenChat();
     const { send, resend } = useSendMessage(chatId);
     const endRef = useRef<HTMLDivElement>(null);
@@ -59,14 +57,14 @@ export default function ChatWindow({
         <>
             <header className="flex shrink-0 items-center gap-3 px-3 pt-3.5 pb-1.5 md:px-5">
                 <BackButton onClick={() => openChat({})} />
-                <Avatar id={phoneNumber || chatId} name={name} />
+                <Avatar id={personId || chatId} name={name} />
                 <div className="min-w-0">
                     <h1 className="truncate leading-tight font-semibold">
                         {name}
                     </h1>
-                    {formatNumber(detail) !== name && (
-                        <p className="text-soft text-sm">
-                            {formatNumber(detail)}
+                    {formatAddress(detail) !== name && (
+                        <p className="text-soft truncate text-sm">
+                            {formatAddress(detail)}
                         </p>
                     )}
                 </div>
@@ -84,8 +82,10 @@ export default function ChatWindow({
                         const previous = messages[i - 1];
                         const isNewDay =
                             !previous || dayLabel(previous.createdAt) !== day;
-                        const sender = senderOf(message) ?? "";
-                        const isMine = sender === userNumber;
+                        const isMine = message.senderId === me?.id;
+                        const sender = members?.find(
+                            ({ id }) => id === message.senderId
+                        );
                         const isFirst = !belongTogether(previous, message);
                         return (
                             <MessageBubble
@@ -99,8 +99,8 @@ export default function ChatWindow({
                                 day={isNewDay ? day : undefined}
                                 // in a group, say who is talking
                                 senderName={
-                                    !phoneNumber && !isMine && isFirst
-                                        ? nameOf(sender, contacts)
+                                    sender && isFirst
+                                        ? nameOf(sender, names)
                                         : undefined
                                 }
                                 onResend={() =>
@@ -115,7 +115,7 @@ export default function ChatWindow({
 
             <MessageComposer
                 chatId={chatId}
-                phoneNumber={phoneNumber}
+                personId={personId}
                 name={name}
                 onSend={send}
             />

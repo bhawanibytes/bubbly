@@ -1,29 +1,25 @@
-import { MessageCirclePlus, Search, Settings, X } from "lucide-react";
+import { Search, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setActiveMenu } from "@features/dashboard/dashboardSlice";
 import { useIsTrial } from "@features/dashboard/useIsTrial";
-import { useOpenChat } from "@features/chats/useOpenChat";
 import ChatList from "@components/chat/ChatList";
+import { FindPeople } from "@components/chat/FindPeople";
 import { IconButton } from "@components/ui/IconButton";
 import { Logo } from "@components/ui/Logo";
-import { formatNumber, toPhoneNumber } from "@/lib/people";
+import { toAddress } from "@/lib/people";
 
 export const Sidebar = ({ className = "" }: { className?: string }) => {
     const dispatch = useDispatch();
-    const openChat = useOpenChat();
     const [query, setQuery] = useState("");
-    const userNumber = useSelector(
-        (state: RootState) => state.dashboard.userNumber
-    );
     const isSettings = useSelector(
         (state: RootState) => state.dashboard.ActiveMenu === "setting"
     );
     const isTrial = useIsTrial();
     // a trial can only reach its sample people
-    const newNumber = isTrial ? null : toPhoneNumber(query);
+    const address = isTrial ? null : toAddress(query);
 
     return (
         <aside
@@ -48,11 +44,11 @@ export const Sidebar = ({ className = "" }: { className?: string }) => {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     aria-label={
-                        isTrial ? "Search" : "Search, or enter a phone number"
+                        isTrial
+                            ? "Search"
+                            : "Search, or enter an email address or phone number"
                     }
-                    placeholder={
-                        isTrial ? "Search" : "Search or enter a number"
-                    }
+                    placeholder={isTrial ? "Search" : "Name, email or number"}
                     className="placeholder:text-soft h-full min-w-0 flex-1 bg-transparent outline-none"
                 />
                 {query && (
@@ -71,28 +67,19 @@ export const Sidebar = ({ className = "" }: { className?: string }) => {
             >
                 <ChatList
                     query={query}
-                    // a number you typed can be messaged, even without a contact
+                    // an address you typed can be found, even without a contact
                     fallback={
-                        newNumber && newNumber !== userNumber ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    openChat({ phoneNumber: newNumber });
-                                    setQuery("");
-                                }}
-                                className="hover:bg-field flex items-center gap-3 rounded-xl p-2.5 text-left font-medium"
-                            >
-                                <span className="bg-field flex size-11 shrink-0 items-center justify-center rounded-full">
-                                    <MessageCirclePlus />
-                                </span>
-                                Message {formatNumber(newNumber)}
-                            </button>
+                        address ? (
+                            <FindPeople
+                                address={address}
+                                onOpen={() => setQuery("")}
+                            />
                         ) : (
                             <p className="text-soft px-2.5 py-2 text-[15px]">
                                 Nothing found.{" "}
                                 {isTrial
-                                    ? "With an account, you can message any number on Bubbly."
-                                    : "Enter a full 10-digit number to message someone new."}
+                                    ? "With an account, you can message anyone on Bubbly."
+                                    : "Enter a full email address or number to find someone new."}
                             </p>
                         )
                     }

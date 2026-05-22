@@ -9,10 +9,10 @@ import {
 import { useIsTrial } from "@features/dashboard/useIsTrial";
 import Button, { ButtonLink } from "@components/ui/Button";
 import { FormError } from "@components/ui/fields";
-import { formatNumber } from "@/lib/people";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
 import { BackButton } from "./BackButton";
 import { ImportContacts } from "./ImportContacts";
+import { NumberForm } from "./NumberForm";
 
 const THEMES: [Theme, string][] = [
     ["system", "Same as device"],
@@ -45,9 +45,10 @@ export const SettingMainContent = () => {
     const isTrial = useIsTrial();
     const [logoutUser, { isLoading, error }] = useLogoutUserMutation();
     const [isLeaving, setIsLeaving] = useState(false);
-    const { userNumber, contacts, contactIntegration, importResult } =
+    const { me, contacts, names, contactIntegration, importResult } =
         useSelector((state: RootState) => state.dashboard);
-    const count = Object.keys(contacts ?? {}).length;
+    const count = contacts.length;
+    const here = Object.keys(names).length;
 
     const logOut = async () => {
         const result = await logoutUser();
@@ -74,22 +75,21 @@ export const SettingMainContent = () => {
                     {!isTrial && (
                         <Setting title="Contacts">
                             <p className="text-soft text-pretty">
-                                {!contactIntegration
-                                    ? "Import your Google contacts to see names and find who is on Bubbly. It also lets you log in with Google."
-                                    : count === 0
-                                      ? "Your Google account has no contacts with a phone number. Add people in Google Contacts, then import again."
-                                      : `${count} ${count === 1 ? "contact" : "contacts"} imported from Google. Import again after you add new people.`}
+                                {count > 0
+                                    ? `${count} ${count === 1 ? "contact" : "contacts"}, ${here} on Bubbly. Import again after you add new people.`
+                                    : contactIntegration
+                                      ? "Your Google account has no contacts with an email address or a phone number."
+                                      : "Import your contacts to see names and find who is on Bubbly."}
                             </p>
-                            <ImportContacts
-                                label={
-                                    contactIntegration
-                                        ? "Import again"
-                                        : undefined
-                                }
-                            />
+                            <ImportContacts />
                             <FormError>
                                 {importResult && IMPORT_ERRORS[importResult]}
                             </FormError>
+                        </Setting>
+                    )}
+                    {!isTrial && (
+                        <Setting title="Your phone number">
+                            <NumberForm />
                         </Setting>
                     )}
                     <Setting title="Appearance">
@@ -120,7 +120,7 @@ export const SettingMainContent = () => {
                         <p className="text-soft text-pretty">
                             {isTrial
                                 ? "The people here are samples and reply automatically. Your messages are deleted after a day, or now if you end the trial."
-                                : `You’re logged in with ${formatNumber(userNumber)}.`}
+                                : `You’re logged in as ${me?.name}, ${me?.email}. People you chat with see both.`}
                         </p>
                         <div className="flex flex-wrap gap-3">
                             {isTrial && (

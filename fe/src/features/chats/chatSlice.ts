@@ -11,7 +11,7 @@ export type PendingMessage = ChatMessage & {
 
 export interface chatStateInterface {
     selectedChatId: string;
-    drafts: Record<string, string>; // by chat id, or phone number before there is a chat
+    drafts: Record<string, string>; // by chat id, or user id before there is a chat
     chatList: fetchAllChatsAndMessages["data"]["chatList"];
 }
 

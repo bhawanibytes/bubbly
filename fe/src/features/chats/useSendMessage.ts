@@ -12,9 +12,7 @@ import {
 export function useSendMessage(chatId: string) {
     const dispatch = useDispatch();
     const [sendDm] = useSendDmMutation();
-    const userNumber = useSelector(
-        (state: RootState) => state.dashboard.userNumber
-    );
+    const myId = useSelector((state: RootState) => state.dashboard.me?.id);
 
     const deliver = async (content: string, id: string) => {
         try {
@@ -43,10 +41,9 @@ export function useSendMessage(chatId: string) {
                     content,
                     messageType: "text",
                     replyTo: null,
-                    senderId: "",
+                    senderId: myId ?? "",
                     createdAt: now,
                     updatedAt: now,
-                    senderOfThisMessage: { phoneNumber: userNumber },
                     isPending: true,
                 },
             })

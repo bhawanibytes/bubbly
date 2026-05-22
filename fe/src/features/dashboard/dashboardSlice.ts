@@ -1,42 +1,42 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { MessageTableSelect } from "@shared/types/response/messages.type";
+import type { Contact } from "@shared/types/response/contact.type";
+import type { Me } from "@shared/types/response/user.type";
+import type { OpenPerson } from "@/lib/people";
 
 export type ActiveMenu = "chat" | "setting";
-
-export interface StateMessageType extends MessageTableSelect {
-    senderOfThisMessage: { phoneNumber: string };
-}
 
 // how a contact import ended, set by the backend in /dashboard?google=
 export type ImportResult = "imported" | "not-allowed" | "failed";
 
 export interface DashboardStateType {
     ActiveMenu: ActiveMenu;
-    userNumber: string; // the signed-in user
-    contacts: Record<string, string> | null;
+    me: Me | null; // the signed-in user, once the chats are loaded
+    contacts: Contact[];
+    names: Record<string, string>; // your contacts on Bubbly, by user id
     contactIntegration: boolean;
     importResult: ImportResult | null;
-    activeContact: string;
+    activePerson: OpenPerson | null;
 }
 
 const initialState: DashboardStateType = {
     ActiveMenu: "chat",
-    userNumber: "",
-    contacts: {},
+    me: null,
+    contacts: [],
+    names: {},
     contactIntegration: false,
     importResult: null,
-    activeContact: "",
+    activePerson: null,
 };
 
 export const dashboardSlice = createSlice({
     name: "dashboard",
     initialState,
     reducers: {
-        setUserNumber: (
-            state,
-            action: PayloadAction<{ userNumber: string }>
-        ) => {
-            state.userNumber = action.payload.userNumber;
+        setMe: (state, action: PayloadAction<Me>) => {
+            state.me = action.payload;
+        },
+        setMyNumber: (state, action: PayloadAction<string | null>) => {
+            if (state.me) state.me.phoneNumber = action.payload;
         },
         updateContactIntegration: (
             state,
@@ -47,14 +47,13 @@ export const dashboardSlice = createSlice({
             const { contactIntegrationStatus } = action.payload;
             state.contactIntegration = contactIntegrationStatus;
         },
-        setContacts: (
-            state,
-            action: PayloadAction<{
-                contactRecord: Record<string, string>;
-            }>
-        ) => {
-            const { contactRecord } = action.payload;
-            state.contacts = contactRecord;
+        setContacts: (state, action: PayloadAction<Contact[]>) => {
+            state.contacts = action.payload;
+            state.names = Object.fromEntries(
+                action.payload.flatMap(({ name, account }) =>
+                    account ? [[account.id, name]] : []
+                )
+            );
         },
         setActiveMenu: (
             state,
@@ -69,24 +68,19 @@ export const dashboardSlice = createSlice({
             state.importResult = action.payload;
             state.ActiveMenu = "setting";
         },
-        setActiveContact: (
-            state,
-            action: PayloadAction<{
-                phoneNumber: string;
-            }>
-        ) => {
-            const { phoneNumber } = action.payload;
-            state.activeContact = phoneNumber;
+        setActivePerson: (state, action: PayloadAction<OpenPerson | null>) => {
+            state.activePerson = action.payload;
         },
     },
 });
 
 export const {
-    setUserNumber,
+    setMe,
+    setMyNumber,
     updateContactIntegration,
     setContacts,
     setActiveMenu,
     showImportResult,
-    setActiveContact,
+    setActivePerson,
 } = dashboardSlice.actions;
 export default dashboardSlice.reducer;
