@@ -2,15 +2,21 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## Accounts by email address, not phone number
+
+Confirming a phone number needs an SMS. Every provider we looked at wanted a prepaid amount, identity papers or a payment card, and it limited Bubbly to Indian numbers. An email address is free to confirm and works everywhere, and Google has already confirmed its own.
+
+A phone number can still be added, so that people who only know that can find you. Nobody checks it, so it never proves who someone is: see "Finding people" in [architecture.md](architecture.md). With confirmed numbers, those rules could be relaxed.
+
 ## A trial without an account
 
-Signing up needs an Indian phone number and costs an SMS, so most people who open the site couldn't see the app. Now anyone can start a trial: their own temporary account with sample people. It uses the real chats, tables and socket, so it shows the app and not a copy of it.
+Signing up needed an Indian phone number at that time, so most people who open the site couldn't see the app. An account is still a lot to ask from someone who only wants a look. Now anyone can start a trial: their own temporary account with sample people. It uses the real chats, tables and socket, so it shows the app and not a copy of it.
 
 One shared demo account would have been simpler, but visitors would read each other's messages. A trial can't reach real users, because nobody knows who is behind it.
 
 ## Requests go through the frontend
 
-The site runs on free addresses, `vercel.app` and `onrender.com`. Browsers treat those as different sites and don't share a login cookie between them. `SameSite=None` would allow it, but Safari and private windows block such cookies.
+The site started on free addresses, `vercel.app` and `onrender.com`, and the backend still has one. Browsers treat those as different sites and don't share a login cookie between them. `SameSite=None` would allow it, but Safari and private windows block such cookies.
 
 So the browser only talks to `/api` on the frontend, and Vercel passes it on. The socket can't go that way and uses a 30-second ticket. With an own domain for both this keeps working and nothing has to change.
 

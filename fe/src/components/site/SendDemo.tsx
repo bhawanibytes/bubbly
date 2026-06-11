@@ -14,18 +14,18 @@ type Message = { id: number; text: string; stage: Stage };
 
 const Phone = ({
     name,
-    number,
+    colour,
     messages,
     children,
 }: {
     name: string;
-    number: string;
+    colour: string;
     messages: ReactNode;
     children: ReactNode;
 }) => (
     <section className="panel flex flex-col p-4">
         <h3 className="flex items-center gap-3 font-semibold">
-            <Avatar id={number} name={name} />
+            <Avatar id={colour} name={name} />
             {name}
         </h3>
         <div className="flex h-44 flex-col justify-end pt-3 pb-4">
@@ -97,7 +97,7 @@ export default function SendDemo() {
             <div className="grid md:grid-cols-[1fr_auto_auto_auto_1fr]">
                 <Phone
                     name="You"
-                    number="+919000000005"
+                    colour="you"
                     messages={messages.map(({ id, text, stage }) => (
                         <div key={id} className="animate-arrive flex flex-col">
                             <Bubble
@@ -130,7 +130,7 @@ export default function SendDemo() {
                 <Wire isBusy={!sending && isOnline && saved.length > 0} />
                 <Phone
                     name="Meera"
-                    number="+919000000002"
+                    colour="meera.iyer@example.com"
                     messages={
                         <>
                             {messages

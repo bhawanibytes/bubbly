@@ -22,7 +22,7 @@ const STACK = [
     ["Browser", ["Next.js", "React", "Redux Toolkit", "Tailwind CSS"]],
     ["Server", ["Node.js", "uWebSockets.js", "TypeScript"]],
     ["Data", ["Postgres", "Drizzle", "Redis"]],
-    ["Services", ["Twilio SMS", "Google"]],
+    ["Services", ["Google", "Resend"]],
 ] as const;
 
 export default function About() {

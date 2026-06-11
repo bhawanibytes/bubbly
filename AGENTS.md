@@ -1,6 +1,6 @@
 # Bubbly: guide for coding agents
 
-Bubbly is a one-to-one chat app: phone number + PIN accounts, Google contact import and live messages.
+Bubbly is a one-to-one chat app: accounts by email or Google, contact import and live messages.
 Read this file first, then the doc you need:
 
 | Doc | What it answers |
@@ -45,8 +45,9 @@ There are no automated tests yet.
 - **Saving a message:** always use `saveMessage()` inside a transaction, so the chat's `lastMessage*` fields stay correct, then `sendToUsers()` to push it.
 - **Types used by both sides** go in `shared/`, never copied. A new npm package used there must be in `shared/package.json`.
 - **Validation:** new request bodies get a zod schema in `shared/types/body/`, checked with `safeParse` in the controller.
-- **Never log** PINs, one-time codes, cookies, tokens or whole user rows. The one exception is `sendOtp()`, which prints the code in development.
-- **SMS costs money.** Only send through `sendOtp()`, which is silent outside production.
+- **Never log** PINs, one-time codes, login links, cookies, tokens or whole user rows. The one exception is `email.config.ts`, which prints emails in development.
+- **Emails** only go out through `configs/email.config.ts`, which sends nothing outside production. Call `limitEmails()` first. Never put text a user typed into an email.
+- **Phone numbers are not confirmed.** Never use one to decide who somebody is, and never show an account’s full email address to someone who only knows its number.
 - **Never print or commit `.env` values.**
 
 ## Style

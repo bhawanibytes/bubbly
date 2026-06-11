@@ -4,7 +4,7 @@ Work from the top. When something is done, move it to [status.md](status.md).
 
 ## Before a real launch
 
-1. **Rate limits.** Codes, PINs and SMS are limited for each number, and SMS for everyone together. Add a limit for each visitor, and restrict the allowed countries in Twilio.
+1. **Rate limits.** Codes, PINs and emails are limited for each address, and emails for everyone together. Add a limit for each visitor.
 2. **Database migrations.** `ws/drizzle` has no migration for the `contacts` table, so `migrate` alone gives a broken database. `db:push` works. Create the missing migration and choose one method for development and production.
 3. **Google contacts.** Contacts are sensitive data, so Google only lets approved test users import them until it has reviewed the app.
    - For development: add people in Google Cloud under "Google Auth Platform", "Audience", "Test users".
@@ -14,8 +14,6 @@ Work from the top. When something is done, move it to [status.md](status.md).
 ## Bugs
 
 - `POST /fetch-messages` never returns messages. Finish it as part of pagination, or remove it.
-- A contact who joins Bubbly later still has `available_on_platform = false`, because it is only set at import.
-- Only Indian (+91) numbers can sign up, log in or be typed in the search box.
 
 ## Features, in suggested order
 

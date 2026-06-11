@@ -6,7 +6,7 @@ import { SampleMessages } from "@components/chat/SampleMessages";
 import { SendButton } from "@components/chat/SendButton";
 import { Avatar } from "@components/ui/Avatar";
 
-const NUMBER = "+919000000002";
+const EMAIL = "meera.iyer@example.com";
 
 /** The chat screen with a made-up conversation, to try before signing up. */
 export default function ChatPreview() {
@@ -20,12 +20,12 @@ export default function ChatPreview() {
         >
             <div className="panel">
                 <header className="flex items-center gap-3 px-4 pt-3.5 pb-1 md:px-5">
-                    <Avatar id={NUMBER} name="Meera Iyer" />
+                    <Avatar id={EMAIL} name="Meera Iyer" />
                     <div>
                         <h2 className="leading-tight font-semibold">
                             Meera Iyer
                         </h2>
-                        <p className="text-soft text-sm">+91 90000 00002</p>
+                        <p className="text-soft text-sm">{EMAIL}</p>
                     </div>
                 </header>
                 <div className="mx-auto max-w-175 px-4 pb-4 md:px-0">

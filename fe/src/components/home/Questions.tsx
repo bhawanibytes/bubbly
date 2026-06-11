@@ -3,11 +3,11 @@ import { ChevronDown } from "lucide-react";
 const QUESTIONS = [
     [
         "Who can use it?",
-        "Anyone can try it without an account. To create one, you need an Indian (+91) mobile number. It’s free and runs in your browser.",
+        "Anyone can try it without an account. To create one, you need a Google account or an email address. It’s free and runs in your browser.",
     ],
     [
         "What happens to my contacts?",
-        "Bubbly only reads their names and numbers. It never changes or messages them.",
+        "Bubbly only reads their names, email addresses and numbers. It never changes or messages them.",
     ],
     [
         "Are messages end-to-end encrypted?",

@@ -35,9 +35,19 @@ export default function Privacy() {
             </ul>
             <Row title="Your account">
                 <p>
-                    Your name, phone number and PIN. The PIN is hashed, never
-                    saved as readable digits. People you chat with see your
-                    number, not your name.
+                    Your name, email address and PIN. The PIN is hashed, never
+                    saved as readable digits. With Google, Bubbly gets only your
+                    name and email address, and no PIN is needed.
+                </p>
+                <p>
+                    People you chat with see your name and email address. Anyone
+                    with an account who enters your email address sees your
+                    name.
+                </p>
+                <p>
+                    You can add a phone number. Then people who enter it see
+                    your name and a part of your email address. It isn’t shown
+                    anywhere else, and you can remove it in settings.
                 </p>
             </Row>
             <Row title="Your messages">
@@ -54,12 +64,16 @@ export default function Privacy() {
                     at once.
                 </p>
             </Row>
-            <Row title="Google contacts">
+            <Row title="Your contacts">
                 <p>
-                    Only if you import them: names and numbers, your Google
-                    email address, and the keys Google gives Bubbly to read
-                    contacts. They show your chats by name, only to you, and let
-                    you log in with Google.
+                    Only if you import them: names, email addresses and numbers.
+                    They show your chats by name and who is on Bubbly, only to
+                    you. A contact file is read in your browser, and the rest of
+                    it, like photos and notes, never leaves your device.
+                </p>
+                <p>
+                    From Google, Bubbly also stores the keys Google gives it to
+                    read contacts.
                 </p>
                 <p>
                     You can take the permission back in your{" "}
@@ -87,18 +101,18 @@ export default function Privacy() {
             <Row title="Who else handles it">
                 <p>
                     Vercel (site), Render (server), Neon (database), Upstash
-                    (codes and limits), Twilio (SMS) and Google (login and
+                    (codes and limits), Resend (emails) and Google (login and
                     contacts).
                 </p>
             </Row>
             <Row title="See or delete your data">
                 <p>
                     Write to <a href={`mailto:${EMAIL}`}>{EMAIL}</a> with your
-                    account’s phone number.
+                    account’s email address.
                 </p>
             </Row>
             <p className="text-soft border-line border-t pt-5 text-[15px]">
-                Last changed on 30 April 2026
+                Last changed on 11 June 2026
             </p>
         </div>
     );

@@ -4,14 +4,15 @@
 
 ## Works
 
-- Sign up with a phone number and a one-time code, log in with a PIN
+- Sign up with Google, or with an email address and a one-time code
+- Log in with Google, a PIN or a login link by email
 - Try it without an account, with sample people who reply automatically
-- Reset a forgotten PIN with a code by SMS
-- Sign in with Google for accounts with imported contacts
-- Import Google contacts, and import them again from settings
-- Start a chat by typing a phone number in the search box
-- Search chats and contacts by name or number
-- Settings: contacts, light or dark, log out
+- Reset a forgotten PIN with a code by email
+- Import contacts from Google, or from a .vcf or .csv file
+- Add a phone number, not confirmed, to be found by it
+- Find someone by typing an email address or a phone number in the search box
+- Search chats and contacts by name, email address or number
+- Settings: contacts, phone number, light or dark, log out
 - Phone, tablet and laptop layouts, in light and dark
 - One-to-one chat with live messages, on several tabs at once
 - Reconnecting after a lost connection, and catching up on missed messages
@@ -19,11 +20,11 @@
 - Waking a sleeping backend automatically from the login and signup pages, and when a trial starts
 - One pnpm workspace with shared types and validation
 - Home page, "How it works", privacy and "page not found"
-- SMS only in production
-- Limits on PINs, codes and SMS
+- Emails only in production
+- Limits on PINs, codes, emails and searches
 - Works with frontend and backend on different domains
 
-All of this was tested in a browser on Node 26 with two users. Signing in and importing contacts work with a real Google account, but that account had no contacts. Importing people was tested with a stand-in for Google (1,200 contacts). **Untested with the real service:** sending an SMS through Twilio.
+All of this was tested in a browser on Node 26 with two users. Signing in and importing contacts work with a real Google account, but that account had no contacts. Importing people was tested with a stand-in for Google (1,200 contacts). **Untested with the real service:** creating an account with Google, and sending an email through Resend.
 
 ## Half done
 
