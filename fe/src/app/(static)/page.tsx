@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import ChatPreview from "@components/home/ChatPreview";
 import { Features } from "@components/home/Features";
 import { Questions } from "@components/home/Questions";
 import { TryButton } from "@components/site/TryButton";
 import { ButtonLink } from "@components/ui/Button";
+
+export const metadata: Metadata = {
+    title: { absolute: "Bubbly: one-to-one chat, without the clutter" },
+};
 
 export default function Home() {
     return (

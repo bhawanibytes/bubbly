@@ -24,7 +24,7 @@
 - Limits on PINs, codes, emails and searches
 - Works with frontend and backend on different domains
 
-All of this was tested in a browser on Node 26 with two users. Signing in and importing contacts work with a real Google account, but that account had no contacts. Importing people was tested with a stand-in for Google (1,200 contacts). **Untested with the real service:** creating an account with Google, and sending an email through Resend.
+All of this was tested in a browser on Node 26 with two users. Signing in and importing contacts work with a real Google account, but that account had no contacts. Importing people was tested with a stand-in for Google (1,200 contacts). Creating an account with Google and logging in with an emailed link were tested on the live site.
 
 ## Half done
 

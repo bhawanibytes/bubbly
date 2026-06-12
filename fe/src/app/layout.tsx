@@ -8,9 +8,14 @@ const onest = Onest({
 });
 
 export const metadata: Metadata = {
+    metadataBase: new URL("https://bubbly.bhawanibytes.space"),
     title: { default: "Bubbly", template: "%s | Bubbly" },
     description:
-        "One-to-one chat with the people in your contacts. Messages arrive the moment you send them.",
+        "One-to-one chat with the people in your contacts. Messages arrive the moment you send them. Try it without an account.",
+    // The address of the open page. The site also runs on a vercel.app address
+    alternates: { canonical: "./" },
+    openGraph: { siteName: "Bubbly", type: "website" },
+    twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
