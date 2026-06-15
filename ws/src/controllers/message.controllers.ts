@@ -1,9 +1,6 @@
 import { db } from "@db/db"
 import { UWSReq, UWSRes } from "@/types/type.uws"
-import {
-    fetchMessagesBody,
-    SendMessageBody,
-} from "@shared/types/body/message.type"
+import { SendMessageBody } from "@shared/types/body/message.type"
 import { eq, inArray, ne, sql } from "drizzle-orm"
 import Response from "@shared/types/response.type"
 import { chats } from "@db/schema/chats"
@@ -171,56 +168,6 @@ export async function sendDM(
             status: "500 Internal Server Error",
             message: "Something Went Wrong",
         }
-    }
-}
-
-// getMessages (with pagination & filters like date)// fetch all/few message of an chat
-export async function fetchMessages(
-    res: UWSRes,
-    req: UWSReq,
-    body: fetchMessagesBody,
-): Promise<Response> {
-    const userId = res.user.id
-    // const { chatId } = body
-    const listOfChats = await db.query.users.findMany({
-        where: eq(users.id, userId),
-        with: {
-            allChatMembershipOfUser: {
-                columns: {
-                    chatId: true,
-                },
-                orderBy: (chatMembers, { desc }) => [
-                    desc(chatMembers.createdAt),
-                ],
-            },
-            // chatMembers: {      orderBy: (chatMembers, { desc }) => [desc(chatMembers.joinedAt)],    },    messages:       orderBy: (messages, { desc }) => [desc(messages.createdAt)],    },
-        },
-    })
-
-    // const chatMessages = await db
-    //   .select()
-    //   .from(messages)
-    //   .innerJoin(chatMembers, eq(chatMembers.chatId, messages.chatId))
-    //   .where(and(eq(messages.chatId, chatId), eq(chatMembers.userId, userId)))
-    //   .orderBy(messages.createdAt)
-    const dmChatId = listOfChats
-        // .filter((chat) => chat.isGroup === false)
-        .map((chat) => chat.allChatMembershipOfUser)
-        .map((chat) => chat)
-    const chatMessages = db.query.chats.findMany({
-        // where: inArray(chats.id, dmChatId),
-        with: {
-            allMessagesOfThisChat: {
-                orderBy: (messages, { desc }) => [desc(messages.createdAt)],
-            },
-        },
-        orderBy: (chats, { desc }) => [desc(chats.lastMessageTimestamp)],
-    })
-    return {
-        success: true,
-        status: "200 OK",
-        message: "Here is your all messages of this chat",
-        // data: chatMessages,
     }
 }
 

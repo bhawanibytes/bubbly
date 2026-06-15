@@ -10,10 +10,6 @@ Work from the top. When something is done, move it to [status.md](status.md).
    - Local use and the live site each have their own Google client.
    - For everyone: submit the app for verification. The privacy policy it needs is at `/privacy`. Keep that page true when the app stores something new.
 
-## Bugs
-
-- `POST /fetch-messages` never returns messages. Finish it as part of pagination, or remove it.
-
 ## Features, in suggested order
 
 1. Use the refresh token, so people aren't signed out after a day

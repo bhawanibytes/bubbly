@@ -9,10 +9,6 @@ export type MessageTableSelect = {
   replyTo: string | null;
 };
 
-export interface fetchMessagesBody {
-  chatId: MessageTableSelect["chatId"];
-}
-
 export interface SendMessageBody {
   chatId: MessageTableSelect["chatId"];
   content: MessageTableSelect["content"];

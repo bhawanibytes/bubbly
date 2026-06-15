@@ -31,7 +31,6 @@ Codes work once and for 10 minutes. Email addresses are compared in small letter
 | `POST /settings/number` | yes | `number` or `null` | The number people can find you with. Not confirmed. Includes the country code, such as `+919000000001` |
 | `POST /import-contacts` | yes | `contacts` | From a file the browser has read: `name, emails, numbers` for each person, up to 10,000. Replaces the last file import |
 | `GET /my-chats` | yes | | Not used by the app |
-| `POST /fetch-messages` | yes | `chatId` | Unfinished: always answers without messages |
 
 `GET /socket-ticket` (login needed) returns `{ ticket }` for opening the socket. Sign-up, login, email, search and trial routes answer `429` after too many tries, with a `message` that can be shown as it is.
 

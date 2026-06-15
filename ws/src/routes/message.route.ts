@@ -1,6 +1,5 @@
 import {
   fetchAllChatsAndMessages,
-  fetchMessages,
   sendDM,
 } from "@/controllers/message.controllers"
 import { AppType } from "../types/type.uws"
@@ -13,6 +12,5 @@ export default function registerMessageRoutes(app: AppType) {
     "/all-chat-message",
     authMiddleware(asyncCorsMiddlewareWrapper(fetchAllChatsAndMessages)),
   )
-  app.post("/fetch-messages", authMiddleware(wrapper(fetchMessages)))
   app.post("/send-dm", authMiddleware(wrapper(sendDM)))
 }
