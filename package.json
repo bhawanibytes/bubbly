@@ -12,6 +12,8 @@
     "build": "pnpm --recursive build",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "pnpm --filter bubbly-frontend lint",
+    "db:generate": "pnpm --filter ws generate",
+    "db:migrate": "pnpm --filter ws migrate",
     "db:push": "pnpm --filter ws dbpush",
     "db:seed": "pnpm --filter ws seed"
   }

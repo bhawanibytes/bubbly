@@ -19,7 +19,7 @@ cp ws/.env.example ws/.env
 cp fe/.env.example fe/.env
 
 docker compose up -d   # Postgres and Redis
-pnpm db:push           # create the tables
+pnpm db:migrate        # create the tables
 pnpm db:seed           # optional test data, deletes everything else first
 
 pnpm dev               # app on http://localhost:3000, API on http://localhost:4000
@@ -39,7 +39,9 @@ To chat with yourself, use a second browser or a private window for the second u
 | `pnpm build` | Production build of both |
 | `pnpm typecheck` | Check types everywhere |
 | `pnpm lint` | Lint the frontend |
-| `pnpm db:push` | Apply the schema to the database in `ws/.env` |
+| `pnpm db:generate` | Write a migration after changing `ws/src/db/schema` |
+| `pnpm db:migrate` | Apply the migrations to the database in `ws/.env` |
+| `pnpm db:push` | Apply the schema without migrations, for databases that were made this way |
 | `pnpm db:seed` | Replace all data with test data |
 
 ## Deploy
@@ -53,7 +55,7 @@ Both apps need the whole repository, because they share code and one lockfile. A
 - Set every variable from `ws/.env.example`, with `NODE_ENV=production`. From then on, **real emails are sent**.
 - `FRONTEND_URL` must be the exact frontend address without a slash at the end. Requests and sockets from other addresses are refused.
 - `GOOGLE_REDIRECT_URI` is `https://bubbly.bhawanibytes.space/api/google/callback`: the **frontend** address with `/api`. It must also be in the Google OAuth client.
-- For a new database, run `pnpm db:push` once with the live `DATABASE_URL`. Don't use `migrate`: one migration is missing.
+- For a new database, run `pnpm db:migrate` with the live `DATABASE_URL`. The current live database was made with `pnpm db:push`, so keep using that for it.
 - `RESEND_API_KEY` is a key from [Resend](https://resend.com). `EMAIL_FROM` must use a domain that is verified there. With the default, `onboarding@resend.dev`, Resend only delivers to the owner of the Resend account. Without a working email address, people can still sign in with Google.
 - `EMAILS_PER_DAY` is the most emails sent in a day, for all users together (90 if not set). Resend’s free plan allows 100.
 

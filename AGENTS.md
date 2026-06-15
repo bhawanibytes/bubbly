@@ -34,7 +34,7 @@ If the docs and the code disagree, the code is right. Fix the doc in the same ch
 - `pnpm install` once for everything. Use pnpm only, never npm or yarn.
 - `pnpm dev`, or `pnpm dev:fe` / `pnpm dev:ws`
 - `pnpm typecheck`, `pnpm lint`, `pnpm build`: all three must pass before you finish
-- `docker compose up -d`, `pnpm db:push`, `pnpm db:seed` for a local database. **The seed deletes all data first.**
+- `docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed` for a local database. **The seed deletes all data first.**
 
 There are no automated tests yet.
 

@@ -5,8 +5,7 @@ Work from the top. When something is done, move it to [status.md](status.md).
 ## Before a real launch
 
 1. **Rate limits.** Codes, PINs and emails are limited for each address, and emails for everyone together. Add a limit for each visitor.
-2. **Database migrations.** `ws/drizzle` has no migration for the `contacts` table, so `migrate` alone gives a broken database. `db:push` works. Create the missing migration and choose one method for development and production.
-3. **Google contacts.** Contacts are sensitive data, so Google only lets approved test users import them until it has reviewed the app.
+2. **Google contacts.** Contacts are sensitive data, so Google only lets approved test users import them until it has reviewed the app.
    - For development: add people in Google Cloud under "Google Auth Platform", "Audience", "Test users".
    - Local use and the live site each have their own Google client.
    - For everyone: submit the app for verification. The privacy policy it needs is at `/privacy`. Keep that page true when the app stores something new.
