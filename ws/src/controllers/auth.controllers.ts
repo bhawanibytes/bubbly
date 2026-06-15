@@ -66,7 +66,7 @@ async function tryToSend(send: () => Promise<void>): Promise<Response | null> {
 
 // the cache holds only a hash, so reading it isn't enough to log in
 const loginLinkKey = (token: string) =>
-    `loginLink:${createHash("sha256").update(token).digest("hex")}`
+    `bubbly:loginLink:${createHash("sha256").update(token).digest("hex")}`
 
 //  refreshToken (issue new JWTs securely)
 
@@ -108,7 +108,11 @@ export async function signup(
         const token = randomBytes(32).toString("hex")
         const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
         const pending: PendingSignup = { fullname, hashedPin, otp, token }
-        await cache.set(`signup:${email}`, JSON.stringify(pending), CODE_EXPIRY)
+        await cache.set(
+            `bubbly:signup:${email}`,
+            JSON.stringify(pending),
+            CODE_EXPIRY,
+        )
         const failed = await tryToSend(() => sendCode(email, otp))
         if (failed) return failed
         // only this browser gets the token, and it is needed to confirm
@@ -150,7 +154,7 @@ export async function verifySignup(
     const { email, otp, token } = validated.data
 
     try {
-        const cached = await cache.get(`signup:${email}`)
+        const cached = await cache.get(`bubbly:signup:${email}`)
         const pending: PendingSignup | null = cached && JSON.parse(cached)
         // return if the code expired, or someone signed up with this address later
         if (pending?.token !== token) {
@@ -170,7 +174,7 @@ export async function verifySignup(
                 message: "Wrong otp",
             }
         }
-        await cache.del(`signup:${email}`)
+        await cache.del(`bubbly:signup:${email}`)
         // the address is confirmed, so save the account
         const account = {
             name: pending.fullname,
@@ -403,7 +407,7 @@ export async function forgetPin(
         // genearate 6 digit otp
         const otp = generateOtp()
         // save otp to cache
-        await cache.set(`forgetPin:${email}`, otp, CODE_EXPIRY)
+        await cache.set(`bubbly:forgetPin:${email}`, otp, CODE_EXPIRY)
         const failed = await tryToSend(() => sendCode(email, otp))
         if (failed) return failed
         // in end return the response once otp is sent
@@ -443,7 +447,7 @@ export async function verifyForgetPin(
         const refused = await limitCode("forgetPin", email)
         if (refused) return refused
         // return if otp didn't match and cache is not available
-        const cachedOtp = await cache.get(`forgetPin:${email}`)
+        const cachedOtp = await cache.get(`bubbly:forgetPin:${email}`)
         if (cachedOtp !== userOtp) {
             return {
                 success: false,
@@ -453,8 +457,8 @@ export async function verifyForgetPin(
         }
         // only the browser that entered the code gets the token to set a PIN
         const token = randomBytes(32).toString("hex")
-        await cache.set(`setPinToken:${email}`, token, CODE_EXPIRY)
-        await cache.del(`forgetPin:${email}`)
+        await cache.set(`bubbly:setPinToken:${email}`, token, CODE_EXPIRY)
+        await cache.del(`bubbly:forgetPin:${email}`)
         // in end return the response once token is cached
         return {
             success: true,
@@ -490,7 +494,7 @@ export async function setPin(
     const { email, userPin, token } = validated.data
 
     try {
-        const cacheToken = await cache.get(`setPinToken:${email}`)
+        const cacheToken = await cache.get(`bubbly:setPinToken:${email}`)
         if (cacheToken !== token) {
             return {
                 success: false,
@@ -499,7 +503,7 @@ export async function setPin(
             }
         }
         // Delete the token so it can't be reused
-        await cache.del(`setPinToken:${email}`)
+        await cache.del(`bubbly:setPinToken:${email}`)
         // update pin after hashing it
         const hashedPin = await bcrypt.hash(userPin, env.SLAT_ROUNDS)
         const [user] = await db

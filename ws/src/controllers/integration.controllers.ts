@@ -18,7 +18,7 @@ const LOGIN = "login"
 
 const CONTACTS_SCOPE = "https://www.googleapis.com/auth/contacts.readonly"
 
-const stateKey = (state: string) => `GoogleState:${state}justnow`
+const stateKey = (state: string) => `bubbly:GoogleState:${state}justnow`
 
 const redirect = (path: string, headers = {}): Response => ({
     status: "302 Found",

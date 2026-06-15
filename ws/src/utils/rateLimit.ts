@@ -35,7 +35,8 @@ const TRIAL_MESSAGE_LIMITS: Limit[] = [
     [200, DAY],
 ]
 
-const keyOf = (name: string, seconds: number) => `limit:${name}:${seconds}`
+const keyOf = (name: string, seconds: number) =>
+    `bubbly:limit:${name}:${seconds}`
 
 /**
  * Counts one try. Returns how many seconds to wait, or 0 when it is allowed.
