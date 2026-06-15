@@ -29,7 +29,7 @@ export interface fetchAllChatsAndMessages {
   message: string;
   data: {
     me: Me;
-    contactIntergration: boolean;
+    contactIntegration: boolean;
     chatList: {
       id: string;
       createdAt: Date;

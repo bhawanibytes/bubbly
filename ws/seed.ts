@@ -33,7 +33,7 @@ const generateUsers = () => {
     name,
     email: `${name.toLowerCase().replace(" ", ".")}@example.com`,
     phoneNumber: `+91900000000${idx}`,
-    pin: bcrypt.hashSync("1234", env.SLAT_ROUNDS),
+    pin: bcrypt.hashSync("1234", env.SALT_ROUNDS),
     profilePicture: `https://i.pravatar.cc/150?img=${idx + 1}`,
     lastSeen: randomDate(new Date(2024, 0, 1), new Date()),
     isVerified: idx % 3 !== 0, // Some unverified users

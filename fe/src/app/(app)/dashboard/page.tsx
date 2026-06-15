@@ -38,11 +38,11 @@ export default function Dashboard() {
     // Update the dashboard state when data is fetched
     useEffect(() => {
         if (!data) return;
-        const { chatList, contactIntergration, contacts, me } = data.data;
+        const { chatList, contactIntegration, contacts, me } = data.data;
         dispatch(setChatList({ chatList }));
         dispatch(
             updateContactIntegration({
-                contactIntegrationStatus: contactIntergration,
+                contactIntegrationStatus: contactIntegration,
             })
         );
         dispatch(setContacts(contacts));

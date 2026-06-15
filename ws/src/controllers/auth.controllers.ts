@@ -106,7 +106,7 @@ export async function signup(
         // the sign-up waits in the cache together with its code
         const otp = generateOtp()
         const token = randomBytes(32).toString("hex")
-        const hashedPin = await bcrypt.hash(pin, env.SLAT_ROUNDS)
+        const hashedPin = await bcrypt.hash(pin, env.SALT_ROUNDS)
         const pending: PendingSignup = { fullname, hashedPin, otp, token }
         await cache.set(
             `bubbly:signup:${email}`,
@@ -505,7 +505,7 @@ export async function setPin(
         // Delete the token so it can't be reused
         await cache.del(`bubbly:setPinToken:${email}`)
         // update pin after hashing it
-        const hashedPin = await bcrypt.hash(userPin, env.SLAT_ROUNDS)
+        const hashedPin = await bcrypt.hash(userPin, env.SALT_ROUNDS)
         const [user] = await db
             .update(users)
             .set({ pin: hashedPin })

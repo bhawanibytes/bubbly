@@ -86,7 +86,7 @@ export async function fetchAllChatsAndMessages(
             message: "Here is your all messages of this chat and contacts",
             data: {
                 me,
-                contactIntergration: Boolean(googleRefreshToken),
+                contactIntegration: Boolean(googleRefreshToken),
                 chatList: dbQuery.messageRecords,
                 contacts: await getContacts(userId),
             },

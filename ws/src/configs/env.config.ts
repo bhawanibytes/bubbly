@@ -11,7 +11,7 @@ const envSchema = z.object({
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
 
-  SLAT_ROUNDS: z.coerce.number<number>(),
+  SALT_ROUNDS: z.coerce.number<number>(),
   JWT_SECRET: z.string().nonempty(),
 
   // without a key no email is sent, but signing in with Google still works

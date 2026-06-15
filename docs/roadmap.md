@@ -25,4 +25,3 @@ Work from the top. When something is done, move it to [status.md](status.md).
 
 - Automated tests for sign-in, live delivery and socket access
 - Redis pub/sub, if the backend ever runs as more than one instance
-- Correct the misspelled names `SLAT_ROUNDS` and `contactIntergration`. The first also needs changing where the backend is hosted
